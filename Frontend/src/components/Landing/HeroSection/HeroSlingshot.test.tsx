@@ -1,4 +1,4 @@
-import { act, render } from "@testing-library/react";
+import { act, fireEvent, render } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import firstSprite from "@/assets/birds/blue.svg?url";
 import secondSprite from "@/assets/birds/bomb.svg?url";
@@ -133,6 +133,13 @@ function activeFlight(container: HTMLElement) {
   return container.querySelector<HTMLElement>(".hero-flight");
 }
 
+function sendPointer(target: Element, type: string, x: number, y: number, pointerType = "mouse") {
+  fireEvent(target, new PointerEvent(type, {
+    bubbles: true, cancelable: true, pointerId: 1, pointerType, isPrimary: true,
+    clientX: x, clientY: y,
+  }));
+}
+
 function rotatedBounds(element: HTMLElement) {
   const size = Number.parseFloat(element.style.width);
   const left = Number.parseFloat(element.style.left);
@@ -237,6 +244,124 @@ afterEach(() => {
 });
 
 describe("HeroSlingshot", () => {
+  it("aims with shrinking red dots, then follows the first dot with a normal trail", () => {
+    const { container } = renderHero();
+    activateHero();
+    const hero = container.querySelector(".hero")!;
+    setRandomSequence(0);
+    sendPointer(hero, "pointerdown", 250, 300);
+    sendPointer(hero, "pointermove", 150, 370);
+    frame(-2000);
+
+    const preview = Array.from(container.querySelectorAll<HTMLElement>(".hero-preview-dot"));
+    expect(preview.length).toBeGreaterThan(3);
+    const scales = preview.map((dot) => Number(dot.style.scale));
+    expect(scales.every((scale, index) => index === 0 || scale < scales[index - 1])).toBe(true);
+    const birdLayer = container.querySelector(".hero-slingshot");
+    expect(preview.every((dot) => dot.parentElement === birdLayer)).toBe(true);
+    const aimingBird = container.querySelector(".hero-aim-bird");
+    expect(aimingBird?.parentElement).toBe(birdLayer);
+    expect(aimingBird).toHaveAttribute("src", firstSprite);
+    expect(aimingBird).toHaveStyle({ translate: "150px 370px" });
+
+    sendPointer(hero, "pointerup", 150, 370);
+    expect(container.querySelector(".hero-preview-dot")).toBeNull();
+    frame(-1925);
+    const flight = activeFlight(container)!;
+    expect(flight.parentElement).toBe(birdLayer);
+    const size = parseFloat(flight.style.width);
+    const position = (element: HTMLElement) => {
+      const [x, y] = element.style.translate.split(" ").map(parseFloat);
+      return [x, y];
+    };
+    const [flightX, flightY] = position(flight);
+    const [previewX, previewY] = position(preview[0]);
+    expect(flightX + size / 2).toBeCloseTo(previewX);
+    expect(flightY + size / 2).toBeCloseTo(previewY);
+    expect(container.querySelector(".hero-trail-dot")).toBeInTheDocument();
+  });
+
+  it("keeps a vertically launched bird alive above the hero until it comes back", () => {
+    const { container } = renderHero();
+    activateHero();
+    const hero = container.querySelector(".hero")!;
+    sendPointer(hero, "pointerdown", 500, 120);
+    sendPointer(hero, "pointermove", 500, 300);
+    sendPointer(hero, "pointerup", 500, 300);
+
+    frame(-800);
+    const bird = activeFlight(container)!;
+    expect(parseFloat(bird.style.translate.split(" ")[1]) + parseFloat(bird.style.height)).toBeLessThan(0);
+    frame(500);
+    expect(activeFlight(container)).toBe(bird);
+    expect(parseFloat(bird.style.translate.split(" ")[1])).toBeGreaterThan(0);
+    frame(1200);
+    expect(activeFlight(container)).toBeNull();
+  });
+
+  it("keeps the bird, preview, and launch origin at the maximum pull distance", () => {
+    const { container } = renderHero();
+    activateHero();
+    const hero = container.querySelector(".hero")!;
+    const readPosition = (selector: string) =>
+      container.querySelector<HTMLElement>(selector)!.style.translate.split(" ").map(parseFloat);
+
+    sendPointer(hero, "pointerdown", 500, 300);
+    sendPointer(hero, "pointermove", 350, 500);
+    frame(-2000);
+    const [x, y] = readPosition(".hero-aim-bird");
+    expect(Math.hypot(x - 500, y - 300)).toBeCloseTo(1250 / 7);
+    const preview = readPosition(".hero-preview-dot");
+
+    sendPointer(hero, "pointermove", 200, 700);
+    frame(-2000);
+    expect(readPosition(".hero-aim-bird")).toEqual([x, y]);
+    expect(readPosition(".hero-preview-dot")).toEqual(preview);
+
+    sendPointer(hero, "pointerup", 50, 900);
+    frame(-2000);
+    const bird = activeFlight(container)!;
+    const halfSize = parseFloat(bird.style.width) / 2;
+    const [launchX, launchY] = readPosition(".hero-flight");
+    expect(launchX + halfSize).toBeCloseTo(x);
+    expect(launchY + halfSize).toBeCloseTo(y);
+  });
+
+  it("leaves touch swipes alone and exposes no launch button", () => {
+    const { container, queryByRole } = renderHero();
+    activateHero();
+    const hero = container.querySelector(".hero")!;
+    sendPointer(hero, "pointerdown", 300, 300, "touch");
+    sendPointer(hero, "pointermove", 300, 420, "touch");
+    sendPointer(hero, "pointerup", 300, 420, "touch");
+    frame(-2000);
+    expect(container.querySelector(".hero-aim-bird")).toBeNull();
+    expect(activeFlight(container)).toBeNull();
+
+    expect(queryByRole("button", { name: "پرتاب پرنده" })).toBeNull();
+  });
+
+  it("cancels aiming on Escape and leaves registration interactions alone", () => {
+    const { container, getByRole } = renderHero();
+    activateHero();
+    const hero = container.querySelector(".hero")!;
+    const register = getByRole("button", { name: "ثبت‌نام در مسابقه" });
+    sendPointer(register, "pointerdown", 300, 200);
+    sendPointer(hero, "pointermove", 400, 300);
+    frame(-2000);
+    expect(container.querySelector(".hero-preview-dot")).toBeNull();
+
+    sendPointer(hero, "pointerdown", 300, 200);
+    sendPointer(hero, "pointermove", 400, 300);
+    frame(-2000);
+    expect(container.querySelector(".hero-preview-dot")).toBeInTheDocument();
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(container.querySelector(".hero-preview-dot")).toBeNull();
+    sendPointer(hero, "pointerup", 400, 300);
+    frame(-1900);
+    expect(activeFlight(container)).toBeNull();
+  });
+
   it.each([
     [0, 33, 25], [1, 59, 45], [2, 51, 38], [3, 62, 46],
     [4, 92, 69], [5, 57, 43], [6, 40, 30], [7, 79, 59],

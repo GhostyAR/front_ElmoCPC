@@ -121,6 +121,26 @@
   pointer-events: none;
 }
 
+.hero-aim-bird {
+  position: absolute;
+  inset: 0 auto auto 0;
+  transform: translate(-50%, -50%);
+}
+
+@media (any-hover: hover) and (any-pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .hero {
+    cursor: url("../assets/cursor/cursor-point.png") 7 4, grab;
+  }
+
+  .hero.hero-is-aiming {
+    cursor: url("../assets/cursor/cursor-grab.png") 16 15, grabbing;
+  }
+
+  .hero :is(a, button, [role="button"], [role="link"]) {
+    cursor: pointer;
+  }
+}
+
 .hero-inner > :not(.hero-slingshot) {
   position: relative;
   z-index: 1;
@@ -147,6 +167,12 @@
   background: rgb(207 228 245 / 82%);
   translate: -50% -50%;
   will-change: opacity;
+}
+
+.hero-slingshot .hero-preview-dot {
+  inset: -.1875rem auto auto -.1875rem;
+  background: #fff5ef;
+  box-shadow: 0 0 0 1px #ff4b51, 0 0 5px 2px #ff303c;
 }
 
 .hero-logo {

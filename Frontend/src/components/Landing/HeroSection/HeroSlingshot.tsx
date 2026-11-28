@@ -22,6 +22,29 @@ interface FlightPlan {
   vx: number;
   vy: number;
   gravity: number;
+  manual?: boolean;
+}
+
+interface Point {
+  x: number;
+  y: number;
+}
+
+interface BirdSprite {
+  image: string;
+  size: number;
+}
+
+interface Drag {
+  pointerId: number;
+  anchor: Point;
+  sprite: BirdSprite;
+}
+
+interface Aim {
+  position: Point;
+  sprite: BirdSprite;
+  plan: FlightPlan | null;
 }
 
 interface FlightView extends FlightPlan {
@@ -50,6 +73,11 @@ const TRAIL_LIFETIME_MS = 520;
 const MAX_TRAIL_DOTS = 14;
 const MAX_PITCH_DEGREES = 14;
 const TERMINAL_CLEARANCE_MS = 40;
+const MIN_PULL_PX = 8;
+const SPEED_PER_PULL_PX = 7;
+const MAX_PULL_PX = 1250 / SPEED_PER_PULL_PX;
+const MANUAL_GRAVITY = 950;
+const INTERACTIVE_TARGET = "a, button, input, textarea, select, label, [contenteditable], [tabindex], [role='button'], [role='link']";
 
 interface ActiveFlight {
   id: number;
@@ -77,6 +105,55 @@ const SPRITES = [
   { image: spriteTerence, bmu: 180 },
 ] as const;
 
+function randomBird(width: number): BirdSprite {
+  const sprite = SPRITES[Math.floor(Math.random() * SPRITES.length)] ?? SPRITES[0];
+  const baseSize = width < 768 ? 33 : 44;
+  return { image: sprite.image, size: Math.round((baseSize * sprite.bmu) / 100) };
+}
+
+function getAim(bounds: DOMRect, drag: Drag, pointer: Point): Aim {
+  const { anchor, sprite } = drag;
+  const dx = pointer.x - anchor.x;
+  const dy = pointer.y - anchor.y;
+  const distance = Math.hypot(dx, dy);
+  const pull = distance > MAX_PULL_PX
+    ? { x: (dx / distance) * MAX_PULL_PX, y: (dy / distance) * MAX_PULL_PX }
+    : { x: dx, y: dy };
+  const position = { x: anchor.x - bounds.left + pull.x, y: anchor.y - bounds.top + pull.y };
+  const plan = distance >= MIN_PULL_PX ? createManualFlight(bounds, position, pull, sprite) : null;
+  return { position, sprite, plan };
+}
+
+function createManualFlight(bounds: DOMRect, position: Point, pull: Point, sprite: BirdSprite): FlightPlan | null {
+  const vx = -pull.x * SPEED_PER_PULL_PX;
+  const vy = -pull.y * SPEED_PER_PULL_PX;
+  const { x, y } = position;
+  const clearance = sprite.size * Math.SQRT1_2;
+  const sideTime = vx > 0 ? (bounds.width + clearance - x) / vx
+    : vx < 0 ? (-clearance - x) / vx
+    : Infinity;
+  const bottomDiscriminant = vy ** 2 + 2 * MANUAL_GRAVITY * (bounds.height + clearance - y);
+  // The later root is the downward crossing. A bird above the hero can still return.
+  const bottomTime = bottomDiscriminant >= 0
+    ? (-vy + Math.sqrt(bottomDiscriminant)) / MANUAL_GRAVITY
+    : 0;
+  const durationMs = Math.min(sideTime, bottomTime) * 1000;
+  if (durationMs <= 0) return null;
+
+  return {
+    ...sprite,
+    entry: vx < 0 ? "right" : "left",
+    exit: sideTime < bottomTime ? "side" : "bottom",
+    durationMs,
+    x0: x - sprite.size / 2,
+    y0: y - sprite.size / 2,
+    vx,
+    vy,
+    gravity: MANUAL_GRAVITY,
+    manual: true,
+  };
+}
+
 function positionAt(plan: FlightPlan, elapsedMs: number) {
   const elapsedSeconds = elapsedMs / 1000;
   const y = plan.y0 + plan.vy * elapsedSeconds + 0.5 * plan.gravity * elapsedSeconds ** 2;
@@ -99,11 +176,10 @@ function positionAt(plan: FlightPlan, elapsedMs: number) {
 function createFlight(width: number, height: number): FlightPlan {
   const entry: EntrySide = Math.random() < 0.5 ? "left" : "right";
   let exit: ExitSide = Math.random() < 0.5 ? "side" : "bottom";
-  const sprite = SPRITES[Math.floor(Math.random() * SPRITES.length)] ?? SPRITES[0];
+  const sprite = randomBird(width);
   const durationMs = 1100 + Math.random() * 400;
   const routeDurationSeconds = (durationMs - TERMINAL_CLEARANCE_MS) / 1000;
-  const baseSpriteSize = width < 768 ? 33 : 44;
-  const size = Math.round((baseSpriteSize * sprite.bmu) / 100);
+  const { size } = sprite;
   const maxPitchRadians = (MAX_PITCH_DEGREES * Math.PI) / 180;
   const rotatedHalfExtent = (size / 2) * (Math.cos(maxPitchRadians) + Math.sin(maxPitchRadians));
   const rotationClearance = rotatedHalfExtent - size / 2 + 1;
@@ -167,6 +243,7 @@ const HeroSlingshot = () => {
   const [isReducedMotion, setIsReducedMotion] = useState(false);
   const [flightViews, setFlightViews] = useState<FlightView[]>([]);
   const [trailDots, setTrailDots] = useState<TrailDot[]>([]);
+  const [aim, setAim] = useState<Aim | null>(null);
 
   useEffect(() => {
     const layer = layerRef.current;
@@ -210,11 +287,13 @@ const HeroSlingshot = () => {
     if (!canAnimate) {
       setFlightViews([]);
       setTrailDots([]);
+      setAim(null);
       return;
     }
 
     const layer = layerRef.current;
-    if (!layer) return;
+    const hero = layer?.parentElement;
+    if (!layer || !hero) return;
 
     let disposed = false;
     let nextDotId = 0;
@@ -223,9 +302,16 @@ const HeroSlingshot = () => {
     let animationFrame: number | undefined;
     let activeFlights: ActiveFlight[] = [];
     let dots: TrailDot[] = [];
+    let drag: Drag | null = null;
+    let pendingAim: Point | null = null;
 
     const animate = (timestamp: number) => {
       if (disposed) return;
+
+      if (drag && pendingAim) {
+        setAim(getAim(layer.getBoundingClientRect(), drag, pendingAim));
+        pendingAim = null;
+      }
 
       const views: FlightView[] = [];
       const remaining: ActiveFlight[] = [];
@@ -286,6 +372,66 @@ const HeroSlingshot = () => {
       });
     };
 
+    const addFlight = (plan: FlightPlan, startedAt: number) => {
+      activeFlights.push({
+        id: nextFlightId++,
+        plan,
+        startedAt,
+        nextTrailSampleAt: TRAIL_SAMPLE_INTERVAL_MS,
+      });
+      scheduleFrame();
+    };
+
+    const startDrag = (event: PointerEvent) => {
+      if (drag || event.pointerType !== "mouse" || !event.isPrimary || event.button !== 0) return;
+      if (event.target instanceof Element && event.target.closest(INTERACTIVE_TARGET)) return;
+
+      event.preventDefault();
+      const anchor = { x: event.clientX, y: event.clientY };
+      drag = {
+        pointerId: event.pointerId,
+        anchor,
+        sprite: randomBird(layer.getBoundingClientRect().width),
+      };
+      hero.setPointerCapture?.(event.pointerId);
+      hero.classList.add("hero-is-aiming");
+      pendingAim = anchor;
+      scheduleFrame();
+    };
+
+    const moveDrag = (event: PointerEvent) => {
+      if (drag?.pointerId !== event.pointerId) return;
+      pendingAim = { x: event.clientX, y: event.clientY };
+      scheduleFrame();
+    };
+
+    const clearDrag = () => {
+      if (!drag) return;
+      const { pointerId } = drag;
+      drag = null;
+      pendingAim = null;
+      hero.classList.remove("hero-is-aiming");
+      if (hero.hasPointerCapture?.(pointerId)) hero.releasePointerCapture(pointerId);
+    };
+
+    const cancelDrag = () => {
+      clearDrag();
+      setAim(null);
+    };
+    const cancelPointer = (event: PointerEvent) => {
+      if (drag?.pointerId === event.pointerId) cancelDrag();
+    };
+    const cancelOnEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape" && drag) cancelDrag();
+    };
+    const releaseDrag = (event: PointerEvent) => {
+      if (!drag || drag.pointerId !== event.pointerId || event.button !== 0) return;
+      const position = { x: event.clientX, y: event.clientY };
+      const { plan } = getAim(layer.getBoundingClientRect(), drag, position);
+      cancelDrag();
+      if (plan) addFlight(plan, performance.now());
+    };
+
     const launch = () => {
       launchTimeout = undefined;
       if (disposed) return;
@@ -299,15 +445,7 @@ const HeroSlingshot = () => {
       const width = layer.clientWidth || bounds.width;
       const height = layer.clientHeight || bounds.height;
       if (width > 0 && height > 0) {
-        const plan = createFlight(width, height);
-        const flight: ActiveFlight = {
-          id: nextFlightId++,
-          plan,
-          startedAt: launchedAt,
-          nextTrailSampleAt: TRAIL_SAMPLE_INTERVAL_MS,
-        };
-        activeFlights = [...activeFlights, flight];
-        scheduleFrame();
+        addFlight(createFlight(width, height), launchedAt);
       }
 
       const liveFlightViews = activeFlights.flatMap((flight) => {
@@ -323,9 +461,24 @@ const HeroSlingshot = () => {
     };
 
     launchTimeout = window.setTimeout(launch, FIRST_LAUNCH_DELAY_MS);
+    hero.addEventListener("pointerdown", startDrag);
+    hero.addEventListener("pointermove", moveDrag);
+    hero.addEventListener("pointerup", releaseDrag);
+    hero.addEventListener("pointercancel", cancelPointer);
+    hero.addEventListener("lostpointercapture", cancelPointer);
+    window.addEventListener("keydown", cancelOnEscape);
+    window.addEventListener("blur", cancelDrag);
 
     return () => {
       disposed = true;
+      hero.removeEventListener("pointerdown", startDrag);
+      hero.removeEventListener("pointermove", moveDrag);
+      hero.removeEventListener("pointerup", releaseDrag);
+      hero.removeEventListener("pointercancel", cancelPointer);
+      hero.removeEventListener("lostpointercapture", cancelPointer);
+      window.removeEventListener("keydown", cancelOnEscape);
+      window.removeEventListener("blur", cancelDrag);
+      clearDrag();
       if (launchTimeout !== undefined) window.clearTimeout(launchTimeout);
       if (animationFrame !== undefined) window.cancelAnimationFrame(animationFrame);
       activeFlights = [];
@@ -333,12 +486,13 @@ const HeroSlingshot = () => {
     };
   }, [canAnimate]);
 
+  const previewPlan = aim?.plan;
+  const previewCount = previewPlan
+    ? Math.min(MAX_TRAIL_DOTS, Math.floor(previewPlan.durationMs / TRAIL_SAMPLE_INTERVAL_MS))
+    : 0;
+
   return (
-    <div
-      ref={layerRef}
-      className="hero-slingshot"
-      aria-hidden="true"
-    >
+    <div ref={layerRef} className="hero-slingshot" aria-hidden="true">
       {trailDots.map((dot) => (
         <span
           key={dot.id}
@@ -351,6 +505,20 @@ const HeroSlingshot = () => {
           }}
         />
       ))}
+      {previewPlan && Array.from({ length: previewCount }, (_, index) => {
+        const point = positionAt(previewPlan, (index + 1) * TRAIL_SAMPLE_INTERVAL_MS);
+        const halfSize = previewPlan.size / 2;
+        return (
+          <span
+            key={index}
+            className="hero-trail-dot hero-preview-dot"
+            style={{
+              translate: `${point.x + halfSize}px ${point.y + halfSize}px`,
+              scale: 1.25 - index * (0.97 / Math.max(1, previewCount - 1)),
+            }}
+          />
+        );
+      })}
       {flightViews.map((flightView) => (
         <span
           key={flightView.id}
@@ -359,8 +527,9 @@ const HeroSlingshot = () => {
           data-entry={flightView.entry}
           data-exit={flightView.exit}
           style={{
-            left: `${flightView.x}px`,
-            top: `${flightView.y}px`,
+            left: flightView.manual ? 0 : `${flightView.x}px`,
+            top: flightView.manual ? 0 : `${flightView.y}px`,
+            translate: flightView.manual ? `${flightView.x}px ${flightView.y}px` : undefined,
             width: `${flightView.size}px`,
             height: `${flightView.size}px`,
             transform: `scaleX(${flightView.entry === "left" ? 1 : -1}) rotate(${flightView.pitch}deg)`,
@@ -375,6 +544,17 @@ const HeroSlingshot = () => {
           />
         </span>
       ))}
+      {aim && (
+        <img
+          className="hero-aim-bird"
+          src={aim.sprite.image}
+          width={aim.sprite.size}
+          height={aim.sprite.size}
+          style={{ translate: `${aim.position.x}px ${aim.position.y}px` }}
+          alt=""
+          draggable={false}
+        />
+      )}
     </div>
   );
 };
