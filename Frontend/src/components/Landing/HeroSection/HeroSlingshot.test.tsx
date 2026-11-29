@@ -2,6 +2,7 @@ import { act, fireEvent, render } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import firstSprite from "@/assets/birds/blue.svg?url";
 import secondSprite from "@/assets/birds/bomb.svg?url";
+import halSprite from "@/assets/birds/hal.svg?url";
 import HeroSection from "./HeroSection";
 
 let frameCallbacks: Map<number, FrameRequestCallback>;
@@ -133,10 +134,17 @@ function activeFlight(container: HTMLElement) {
   return container.querySelector<HTMLElement>(".hero-flight");
 }
 
-function sendPointer(target: Element, type: string, x: number, y: number, pointerType = "mouse") {
+function sendPointer(target: Element, type: string, x: number, y: number, pointerType = "mouse", pointerId = 1) {
   fireEvent(target, new PointerEvent(type, {
-    bubbles: true, cancelable: true, pointerId: 1, pointerType, isPrimary: true,
+    bubbles: true, cancelable: true, pointerId, pointerType, isPrimary: true,
     clientX: x, clientY: y,
+  }));
+}
+
+function sendTouch(target: Element, type: string, x: number, y: number, pointerId: number) {
+  fireEvent(target, new PointerEvent(type, {
+    bubbles: true, cancelable: true, pointerId, pointerType: "touch", isPrimary: pointerId === 1,
+    button: 0, clientX: x, clientY: y,
   }));
 }
 
@@ -281,6 +289,20 @@ describe("HeroSlingshot", () => {
     expect(container.querySelector(".hero-trail-dot")).toBeInTheDocument();
   });
 
+  it("uses Hal for a pointer launch when the catalog draw selects Hal", () => {
+    const { container } = renderHero();
+    activateHero();
+    setRandomSequence(0.99);
+    const hero = container.querySelector(".hero")!;
+    sendPointer(hero, "pointerdown", 250, 300);
+    sendPointer(hero, "pointermove", 150, 370);
+    frame(-2000);
+    expect(container.querySelector(".hero-aim-bird")).toHaveAttribute("src", halSprite);
+    sendPointer(hero, "pointerup", 150, 370);
+    frame(-1925);
+    expect(activeFlight(container)?.querySelector("img")).toHaveAttribute("src", halSprite);
+  });
+
   it("keeps a vertically launched bird alive above the hero until it comes back", () => {
     const { container } = renderHero();
     activateHero();
@@ -327,19 +349,186 @@ describe("HeroSlingshot", () => {
     expect(launchY + halfSize).toBeCloseTo(y);
   });
 
-  it("leaves touch swipes alone and exposes no launch button", () => {
+  it("ignores a touch swipe outside the marked area and exposes no launch button", () => {
     const { container, queryByRole } = renderHero();
     activateHero();
     const hero = container.querySelector(".hero")!;
-    sendPointer(hero, "pointerdown", 300, 300, "touch");
-    sendPointer(hero, "pointermove", 300, 420, "touch");
-    sendPointer(hero, "pointerup", 300, 420, "touch");
+    sendTouch(hero, "pointerdown", 300, 300, 1);
+    sendTouch(hero, "pointermove", 300, 420, 1);
+    sendTouch(hero, "pointerup", 300, 420, 1);
     frame(-2000);
     expect(container.querySelector(".hero-aim-bird")).toBeNull();
     expect(activeFlight(container)).toBeNull();
 
     expect(queryByRole("button", { name: "پرتاب پرنده" })).toBeNull();
   });
+
+  it("does not launch from a single finger in the marked area", () => {
+    const { container } = renderHero();
+    activateHero();
+    const zone = container.querySelector(".hero-touch-launch-zone");
+    expect(zone).toBeInTheDocument();
+    if (!zone) return;
+
+    sendTouch(zone, "pointerdown", 300, 300, 1);
+    sendTouch(zone, "pointermove", 200, 200, 1);
+    frame(-2000);
+    expect(container.querySelector(".hero-aim-bird")).toBeNull();
+    sendTouch(zone, "pointerup", 200, 200, 1);
+    expect(activeFlight(container)).toBeNull();
+  });
+
+  it("requires two touch contacts that both start in the marked area", () => {
+    const { container } = renderHero();
+    activateHero();
+    const zone = container.querySelector(".hero-touch-launch-zone");
+    expect(zone).toBeInTheDocument();
+    if (!zone) return;
+    const heroInner = container.querySelector(".hero-inner")!;
+
+    sendTouch(zone, "pointerdown", 300, 300, 1);
+    sendTouch(heroInner, "pointerdown", 500, 300, 2);
+    sendTouch(zone, "pointermove", 200, 200, 1);
+    frame(-2000);
+    expect(container.querySelector(".hero-aim-bird")).toBeNull();
+
+    sendTouch(zone, "pointerup", 200, 200, 1);
+    sendTouch(heroInner, "pointerup", 500, 300, 2);
+    expect(activeFlight(container)).toBeNull();
+  });
+
+  it("uses the first finger's latest position when the second finger joins", () => {
+    const { container } = renderHero();
+    activateHero();
+    const zone = container.querySelector(".hero-touch-launch-zone");
+    expect(zone).toBeInTheDocument();
+    if (!zone) return;
+
+    sendTouch(zone, "pointerdown", 300, 300, 1);
+    sendTouch(zone, "pointermove", 200, 200, 1);
+    sendTouch(zone, "pointerdown", 500, 300, 2);
+    frame(-2000);
+
+    expect(container.querySelector(".hero-aim-bird")).toHaveStyle({ translate: "350px 250px" });
+    expect(container.querySelector(".hero-preview-dot")).toBeNull();
+
+    sendTouch(zone, "pointermove", 180, 180, 1);
+    sendTouch(zone, "pointermove", 480, 280, 2);
+    frame(-2000);
+    expect(container.querySelector(".hero-preview-dot")).toBeInTheDocument();
+    sendTouch(zone, "pointerup", 480, 280, 2);
+    frame(-1925);
+    expect(activeFlight(container)).toBeInTheDocument();
+    sendTouch(zone, "pointerup", 180, 180, 1);
+  });
+
+  it("does not launch when the two-finger midpoint stays under the minimum pull", () => {
+    const { container } = renderHero();
+    activateHero();
+    const zone = container.querySelector(".hero-touch-launch-zone");
+    expect(zone).toBeInTheDocument();
+    if (!zone) return;
+
+    sendTouch(zone, "pointerdown", 300, 300, 1);
+    sendTouch(zone, "pointerdown", 500, 300, 2);
+    sendTouch(zone, "pointermove", 304, 302, 1);
+    sendTouch(zone, "pointermove", 504, 302, 2);
+    frame(-2000);
+    expect(container.querySelector(".hero-preview-dot")).toBeNull();
+
+    sendTouch(zone, "pointerup", 504, 302, 2);
+    sendTouch(zone, "pointerup", 304, 302, 1);
+    frame(-1900);
+    expect(activeFlight(container)).toBeNull();
+  });
+
+  it("keeps a mouse aim when an ordinary hero touch is cancelled", () => {
+    const { container } = renderHero();
+    activateHero();
+    const hero = container.querySelector(".hero")!;
+
+    sendTouch(hero, "pointerdown", 300, 300, 1);
+    sendPointer(hero, "pointerdown", 600, 300, "mouse", 10);
+    sendPointer(hero, "pointermove", 500, 350, "mouse", 10);
+    sendTouch(hero, "pointercancel", 300, 300, 1);
+    frame(-2000);
+    expect(container.querySelector(".hero-aim-bird")).toHaveStyle({ translate: "500px 350px" });
+
+    sendPointer(hero, "pointerup", 500, 350, "mouse", 10);
+    frame(-1925);
+    expect(container.querySelectorAll(".hero-flight")).toHaveLength(1);
+  });
+
+  it.each([1, 2])("aims from the second-down midpoint and launches once when finger %i lifts", (releasedPointer) => {
+    const { container } = renderHero();
+    activateHero();
+    const zone = container.querySelector(".hero-touch-launch-zone");
+    expect(zone).toBeInTheDocument();
+    if (!zone) return;
+
+    sendTouch(zone, "pointerdown", 300, 300, 1);
+    sendTouch(zone, "pointerdown", 500, 300, 2);
+    sendTouch(zone, "pointermove", 250, 250, 1);
+    sendTouch(zone, "pointermove", 450, 250, 2);
+    frame(-2000);
+
+    expect(container.querySelector(".hero-aim-bird")).toHaveStyle({ translate: "350px 250px" });
+
+    sendTouch(zone, "pointerup", releasedPointer === 1 ? 250 : 450, 250, releasedPointer);
+    frame(-1925);
+    expect(container.querySelectorAll(".hero-flight")).toHaveLength(1);
+    expect(container.querySelector(".hero-preview-dot")).toBeNull();
+
+    const heldPointer = releasedPointer === 1 ? 2 : 1;
+    sendTouch(zone, "pointerdown", 550, 400, 3);
+    sendTouch(zone, "pointermove", 350, 250, heldPointer);
+    sendTouch(zone, "pointermove", 350, 250, 3);
+    sendTouch(zone, "pointerup", 350, 250, heldPointer);
+    sendTouch(zone, "pointerup", 350, 250, 3);
+    frame(-1900);
+
+    expect(container.querySelectorAll(".hero-flight")).toHaveLength(1);
+  });
+
+  it.each(["pointercancel", "lostpointercapture", "blur", "visibility"] as const)(
+    "cancels two-finger aiming on %s without launching",
+    (cancellation) => {
+      const { container } = renderHero();
+      activateHero();
+      const zone = container.querySelector(".hero-touch-launch-zone");
+      expect(zone).toBeInTheDocument();
+      if (!zone) return;
+      sendTouch(zone, "pointerdown", 300, 300, 1);
+      sendTouch(zone, "pointerdown", 500, 300, 2);
+      sendTouch(zone, "pointermove", 250, 250, 1);
+      sendTouch(zone, "pointermove", 450, 250, 2);
+      frame(-2000);
+      expect(container.querySelector(".hero-aim-bird")).toBeInTheDocument();
+
+      if (cancellation === "pointercancel") sendTouch(zone, cancellation, 250, 250, 1);
+      else if (cancellation === "lostpointercapture") sendTouch(zone, cancellation, 250, 250, 1);
+      else if (cancellation === "blur") fireEvent.blur(window);
+      else setVisibility("hidden");
+
+      expect(container.querySelector(".hero-aim-bird")).toBeNull();
+      sendTouch(zone, "pointerup", 250, 250, 1);
+      sendTouch(zone, "pointerup", 450, 250, 2);
+      frame(-1900);
+      expect(activeFlight(container)).toBeNull();
+
+      if (cancellation === "visibility") setVisibility("visible");
+      sendTouch(zone, "pointerdown", 300, 300, 3);
+      sendTouch(zone, "pointerdown", 500, 300, 4);
+      sendTouch(zone, "pointermove", 250, 250, 3);
+      sendTouch(zone, "pointermove", 450, 250, 4);
+      frame(-2000);
+      expect(container.querySelector(".hero-aim-bird")).toBeInTheDocument();
+      sendTouch(zone, "pointerup", 250, 250, 3);
+      frame(-1925);
+      expect(container.querySelectorAll(".hero-flight")).toHaveLength(1);
+      sendTouch(zone, "pointerup", 450, 250, 4);
+    },
+  );
 
   it("cancels aiming on Escape and leaves registration interactions alone", () => {
     const { container, getByRole } = renderHero();
@@ -365,10 +554,11 @@ describe("HeroSlingshot", () => {
   it.each([
     [0, 33, 25], [1, 59, 45], [2, 51, 38], [3, 62, 46],
     [4, 92, 69], [5, 57, 43], [6, 40, 30], [7, 79, 59],
+    [8, 62, 46],
   ])("sizes catalog entry %i at each hero width", (index, laptop, phone) => {
     for (const [width, expected] of [[1366, laptop], [390, phone]]) {
       resizeOverlay(width, 700);
-      setRandomSequence(0.1, 0.1, (index + 0.5) / 8);
+      setRandomSequence(0.1, 0.1, (index + 0.5) / 9);
       const { container, unmount } = renderHero();
       activateHero();
       advanceTimers(2000);
@@ -383,6 +573,7 @@ describe("HeroSlingshot", () => {
   it.each([
     [0, firstSprite],
     [0.2, secondSprite],
+    [0.99, halSprite],
   ])("selects the pool sprite at the deterministic random draw %s", (spriteDraw, expectedSprite) => {
     setRandomSequence(0.1, 0.1, spriteDraw, 0.5);
     const { container } = renderHero();
