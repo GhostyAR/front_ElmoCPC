@@ -1393,17 +1393,6 @@ hr,
   color: var(--muted-foreground);
 }
 
-.legend {
-  display: flex;
-  justify-content: center;
-  gap: var(--space-4);
-  flex-wrap: wrap;
-  max-width: 52rem;
-  margin: var(--space-8) auto 0;
-  padding-top: var(--space-6);
-  border-top: 1px solid var(--border);
-}
-
 /* ------------------------------------------------------------
    13. Prizes + rules
    ------------------------------------------------------------ */

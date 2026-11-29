@@ -105,20 +105,6 @@ const TimelineSection = () => {
             </li>
           ))}
         </ol>
-        <div className="legend" aria-label="راهنمای وضعیت رویدادها">
-          <span className="badge badge-success">
-            <span className="dot" aria-hidden="true" />
-            تکمیل شده
-          </span>
-          <span className="badge badge-warning">
-            <span className="dot" aria-hidden="true" />
-            در جریان
-          </span>
-          <span className="badge badge-neutral">
-            <span className="dot" aria-hidden="true" />
-            پیش رو
-          </span>
-        </div>
       </div>
     </section>
   );
