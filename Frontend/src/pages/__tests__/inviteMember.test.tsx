@@ -84,13 +84,25 @@ it("requires a fresh eligible lookup before enabling a standalone invite", async
   fireEvent.change(input, { target: { value: "member-a@example.test" } });
   expect(submit).toBeDisabled();
   fireEvent.blur(input);
-  await screen.findByText("این ایمیل برای یک حساب تأییدشده ثبت شده است.");
+  expect(await screen.findByText("این ایمیل برای یک حساب تأییدشده ثبت شده است.")).toHaveClass("field-success");
   expect(submit).toBeEnabled();
 
   fireEvent.change(input, { target: { value: "missing@example.test" } });
   fireEvent.blur(input);
   expect(submit).toBeDisabled();
-  await screen.findByText("حساب تأییدشده‌ای با این ایمیل پیدا نشد.");
+  expect(await screen.findByText("حساب تأییدشده‌ای با این ایمیل پیدا نشد.")).toHaveClass("field-error");
+});
+
+it("shows a red verification message and blocks sending for an existing teammate", async () => {
+  localStorage.clear();
+  const email = "draft@example.test";
+  await loginService({ email });
+  saveSession((await verifyOtpLoginService({ email, code: "111111" })).data);
+  render(<MemoryRouter><InviteMember /></MemoryRouter>);
+
+  fireEvent.change(screen.getByLabelText("ایمیل"), { target: { value: "DRAFT@example.test" } });
+  expect(await screen.findByText("این کاربر از قبل عضو تیم است.")).toHaveClass("field-error");
+  expect(screen.getByRole("button", { name: "ارسال دعوت" })).toBeDisabled();
 });
 
 it.each(["not_found", "unverified"] as const)("shows backend %s rejection and lets the unchanged email recover on retry", async (errorKey) => {
@@ -111,11 +123,38 @@ it.each(["not_found", "unverified"] as const)("shows backend %s rejection and le
   try {
     fireEvent.click(screen.getByRole("button", { name: "ارسال دعوت" }));
     await screen.findByText("حساب تأییدشده‌ای با این ایمیل پیدا نشد.");
-    expect(screen.getByRole("button", { name: "تلاش دوباره" })).toBeEnabled();
+    const retry = screen.getByRole("button", { name: "تلاش دوباره" });
+    expect(retry).toBeEnabled();
+    expect(retry.textContent).toBe("");
+    expect(retry.querySelector("svg")).toHaveAttribute("aria-hidden", "true");
 
     fireEvent.click(screen.getByRole("button", { name: "تلاش دوباره" }));
     await screen.findByText("این ایمیل برای یک حساب تأییدشده ثبت شده است.");
     expect(screen.getByRole("button", { name: "ارسال دعوت" })).toBeEnabled();
+  } finally {
+    invite.mockRestore();
+  }
+});
+
+it("shows the backend membership rejection if the recipient joins after verification", async () => {
+  localStorage.clear();
+  const email = "draft@example.test";
+  await loginService({ email });
+  saveSession((await verifyOtpLoginService({ email, code: "111111" })).data);
+  render(<MemoryRouter><InviteMember /></MemoryRouter>);
+
+  const recipient = "member-a@example.test";
+  fireEvent.change(screen.getByLabelText("ایمیل"), { target: { value: recipient } });
+  await screen.findByText("این ایمیل برای یک حساب تأییدشده ثبت شده است.");
+
+  const invite = vi.spyOn(teamService, "inviteUserService").mockRejectedValueOnce({
+    response: { data: { messages: { email: { [`${recipient} is already in a team`]: "" } } } },
+  });
+  try {
+    const submit = screen.getByRole("button", { name: "ارسال دعوت" });
+    fireEvent.click(submit);
+    expect(await screen.findByText("این کاربر از قبل عضو تیم است.")).toHaveClass("field-error");
+    expect(submit).toBeDisabled();
   } finally {
     invite.mockRestore();
   }

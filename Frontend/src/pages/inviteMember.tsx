@@ -35,6 +35,14 @@ function InviteMember() {
 
   const initialValues: InviteRecipient = { email: "" };
 
+  const showRecipientRejection = (status: "missing" | "already_member", email: string) => {
+    setLookupOverride((previous) => ({
+      status,
+      email: email.trim(),
+      token: (previous?.token ?? 0) + 1,
+    }));
+  };
+
   const handleInviteMember = async ({ email }: InviteRecipient) => {
     try {
       setIsSubmitting(true);
@@ -59,9 +67,7 @@ function InviteMember() {
         ? { eligible: true }
         : await lookupInviteRecipientService(String(resolvedTeamId), recipient);
       if (!lookup.eligible) {
-        setEligibility("missing");
-        setEligibilityEmail(recipient);
-        toast.error("این ایمیل برای یک حساب تأییدشده ثبت نشده است.");
+        showRecipientRejection(lookup.reason === "already_in_team" ? "already_member" : "missing", recipient);
         return;
       }
       await inviteUserService(String(resolvedTeamId), { members: [{ email: recipient }] });
@@ -75,14 +81,17 @@ function InviteMember() {
       console.error("❌ خطا در ارسال دعوت:", error);
 
       const emailMessages = error?.response?.data?.messages?.email ?? error?.messages?.email;
+      const address = email.trim().toLowerCase();
+      if (emailMessages && (
+        Object.hasOwn(emailMessages, "already_in_team") ||
+        Object.hasOwn(emailMessages, `${address} is already in a team`) ||
+        Object.hasOwn(emailMessages, `${address} is already a member`)
+      )) {
+        showRecipientRejection("already_member", email);
+        return;
+      }
       if (emailMessages && ("not_found" in emailMessages || "unverified" in emailMessages)) {
-        setEligibility("missing");
-        setEligibilityEmail(email.trim());
-        setLookupOverride((previous) => ({
-          status: "missing",
-          email: email.trim(),
-          token: (previous?.token ?? 0) + 1,
-        }));
+        showRecipientRejection("missing", email);
         toast.error("این ایمیل برای یک حساب تأییدشده ثبت نشده است.");
         return;
       }
