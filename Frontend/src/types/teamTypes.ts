@@ -148,7 +148,7 @@ export interface InviteUserPayload {
 
 export interface InviteEligibilityResponse {
   eligible: boolean;
-  reason?: "already_in_team";
+  reason?: "already_in_team" | "already_invited";
 }
 
 

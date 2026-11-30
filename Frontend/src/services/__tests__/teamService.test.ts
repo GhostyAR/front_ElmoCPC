@@ -27,4 +27,17 @@ describe("invite recipient verification", () => {
     await expect(lookupInviteRecipientService("7", "member@example.test"))
       .resolves.toEqual({ eligible });
   });
+
+  it("uses the current team's pending invitations to detect a duplicate", async () => {
+    vi.mocked(postData).mockResolvedValue({ data: { eligible: true } });
+    vi.mocked(getData).mockImplementation(async ({ endPoint }) => ({
+      data: endPoint.endsWith("/invitations/pending")
+        ? [{ email: "member@example.test" }]
+        : { id: 7, members: [] },
+    }));
+
+    await expect(lookupInviteRecipientService("7", "MEMBER@example.test"))
+      .resolves.toEqual({ eligible: false, reason: "already_invited" });
+    expect(getData).toHaveBeenCalledWith({ endPoint: "/v1/user/teams/7/invitations/pending" });
+  });
 });

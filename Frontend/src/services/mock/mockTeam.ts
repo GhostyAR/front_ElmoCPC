@@ -153,6 +153,9 @@ export async function lookupInviteRecipientService(
     return { eligible: false, reason: "already_in_team" };
   }
   const user = state.users.find(item => normalized(item.email) === address);
+  if (user?.email_verified && pendingInvites(state, team.id).some(invite => normalized(invite.email) === address)) {
+    return { eligible: false, reason: "already_invited" };
+  }
   return { eligible: Boolean(user?.email_verified) };
 }
 

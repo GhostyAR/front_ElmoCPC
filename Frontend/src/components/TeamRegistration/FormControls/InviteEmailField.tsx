@@ -3,13 +3,14 @@ import { RotateCw } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { lookupInviteRecipientService } from "@/services/teamService";
 
-export type InviteLookupStatus = "idle" | "loading" | "eligible" | "missing" | "already_member" | "error";
+export type InviteLookupStatus = "idle" | "loading" | "eligible" | "missing" | "already_in_team" | "already_invited" | "error";
 
 const statusText: Record<Exclude<InviteLookupStatus, "idle">, string> = {
   loading: "در حال بررسی حساب...",
   eligible: "این ایمیل برای یک حساب تأییدشده ثبت شده است.",
   missing: "حساب تأییدشده‌ای با این ایمیل پیدا نشد.",
-  already_member: "این کاربر از قبل عضو تیم است.",
+  already_in_team: "این کاربر از قبل عضو تیم است.",
+  already_invited: "برای این ایمیل دعوت‌نامه‌ای در انتظار پاسخ است.",
   error: "بررسی ایمیل انجام نشد. دوباره تلاش کنید.",
 };
 
@@ -53,7 +54,7 @@ export default function InviteEmailField({ id, teamId, onEligibilityChange, disa
     try {
       const result = await lookupInviteRecipientService(String(teamId), email);
       if (request !== requestRef.current) return;
-      const status = result.reason === "already_in_team" ? "already_member" : result.eligible ? "eligible" : "missing";
+      const status = result.reason ?? (result.eligible ? "eligible" : "missing");
       updateStatus(status, email);
     } catch {
       if (request !== requestRef.current) return;
@@ -106,7 +107,7 @@ export default function InviteEmailField({ id, teamId, onEligibilityChange, disa
           >
             {statusText[lookupStatus]}
           </p>
-          {(lookupStatus === "error" || lookupStatus === "missing") && (
+          {(lookupStatus === "error" || lookupStatus === "missing" || lookupStatus === "already_invited") && (
             <button
               type="button"
               className="btn btn-ghost invite-email-retry"

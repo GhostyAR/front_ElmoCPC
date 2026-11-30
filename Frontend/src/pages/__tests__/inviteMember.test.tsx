@@ -136,7 +136,23 @@ it.each(["not_found", "unverified"] as const)("shows backend %s rejection and le
   }
 });
 
-it("shows the backend membership rejection if the recipient joins after verification", async () => {
+it("shows red feedback and blocks Send for an existing pending invitation", async () => {
+  localStorage.clear();
+  const email = "draft@example.test";
+  await loginService({ email });
+  saveSession((await verifyOtpLoginService({ email, code: "111111" })).data);
+  await teamService.inviteUserService("10", { members: [{ email: "member-a@example.test" }] });
+  render(<MemoryRouter><InviteMember /></MemoryRouter>);
+
+  fireEvent.change(screen.getByLabelText("ایمیل"), { target: { value: "MEMBER-A@example.test" } });
+  expect(await screen.findByText("برای این ایمیل دعوت‌نامه‌ای در انتظار پاسخ است.")).toHaveClass("field-error");
+  expect(screen.getByRole("button", { name: "ارسال دعوت" })).toBeDisabled();
+});
+
+it.each([
+  ["is already in a team", "این کاربر از قبل عضو تیم است."],
+  ["already has a pending invitation", "برای این ایمیل دعوت‌نامه‌ای در انتظار پاسخ است."],
+])("shows the backend rejection when the recipient %s after verification", async (reason, message) => {
   localStorage.clear();
   const email = "draft@example.test";
   await loginService({ email });
@@ -148,12 +164,12 @@ it("shows the backend membership rejection if the recipient joins after verifica
   await screen.findByText("این ایمیل برای یک حساب تأییدشده ثبت شده است.");
 
   const invite = vi.spyOn(teamService, "inviteUserService").mockRejectedValueOnce({
-    response: { data: { messages: { email: { [`${recipient} is already in a team`]: "" } } } },
+    response: { status: 409, data: { messages: { email: { [`${recipient} ${reason}`]: "" } } } },
   });
   try {
     const submit = screen.getByRole("button", { name: "ارسال دعوت" });
     fireEvent.click(submit);
-    expect(await screen.findByText("این کاربر از قبل عضو تیم است.")).toHaveClass("field-error");
+    expect(await screen.findByText(message)).toHaveClass("field-error");
     expect(submit).toBeDisabled();
   } finally {
     invite.mockRestore();

@@ -226,14 +226,21 @@ export const lookupInviteRecipientService = async (
   }
 
   // Older lookup responses only report whether the email is verified.
-  const team = await getTeamService().catch(() => null);
+  const eligible = data?.eligible === true;
+  const [team, invites] = await Promise.all([
+    getTeamService().catch(() => null),
+    eligible ? getInvitesService(teamId).catch(() => null) : null,
+  ]);
   const address = normalizedEmail.toLowerCase();
   if (team && String(team.id) === teamId && team.members?.some(
     (member) => member.email?.trim().toLowerCase() === address
   )) {
     return alreadyInTeam;
   }
-  return { eligible: data?.eligible === true };
+  if (invites?.data.some((invite) => invite.email?.trim().toLowerCase() === address)) {
+    return { eligible: false, reason: "already_invited" };
+  }
+  return { eligible };
 };
 
 /* -----------------------------------------

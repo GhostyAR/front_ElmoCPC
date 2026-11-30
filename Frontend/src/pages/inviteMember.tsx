@@ -35,7 +35,7 @@ function InviteMember() {
 
   const initialValues: InviteRecipient = { email: "" };
 
-  const showRecipientRejection = (status: "missing" | "already_member", email: string) => {
+  const showRecipientRejection = (status: "missing" | "already_in_team" | "already_invited", email: string) => {
     setLookupOverride((previous) => ({
       status,
       email: email.trim(),
@@ -67,7 +67,7 @@ function InviteMember() {
         ? { eligible: true }
         : await lookupInviteRecipientService(String(resolvedTeamId), recipient);
       if (!lookup.eligible) {
-        showRecipientRejection(lookup.reason === "already_in_team" ? "already_member" : "missing", recipient);
+        showRecipientRejection(lookup.reason ?? "missing", recipient);
         return;
       }
       await inviteUserService(String(resolvedTeamId), { members: [{ email: recipient }] });
@@ -87,7 +87,14 @@ function InviteMember() {
         Object.hasOwn(emailMessages, `${address} is already in a team`) ||
         Object.hasOwn(emailMessages, `${address} is already a member`)
       )) {
-        showRecipientRejection("already_member", email);
+        showRecipientRejection("already_in_team", email);
+        return;
+      }
+      if (emailMessages && (
+        Object.hasOwn(emailMessages, "already_invited") ||
+        Object.hasOwn(emailMessages, `${address} already has a pending invitation`)
+      )) {
+        showRecipientRejection("already_invited", email);
         return;
       }
       if (emailMessages && ("not_found" in emailMessages || "unverified" in emailMessages)) {
