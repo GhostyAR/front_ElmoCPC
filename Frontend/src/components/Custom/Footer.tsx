@@ -2,7 +2,7 @@
 import cesa from "@/assets/CESA.svg";
 import uni from "@/assets/UNi.png";
 import elmocpc from "@/assets/ELMOCPC.svg";
-import extraLogo from "@/assets/yektanet.svg";
+import dotin from "@/assets/dotin.svg";
 
 const Footer = () => {
   return (
@@ -36,9 +36,9 @@ const Footer = () => {
         </div>
 
         <div className="footer-logos">
+          <img className="footer-logo footer-logo--dotin" src={dotin} alt="داتین" />
           <img className="footer-logo" src={cesa} alt="CESA" />
           <img className="footer-logo" src={uni} alt="UNI" />
-          <img className="footer-logo" src={extraLogo} alt="Extra Logo" />
           <img className="footer-logo" src={elmocpc} alt="ELMOCPC" />
         </div>
 
