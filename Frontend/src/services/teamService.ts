@@ -222,9 +222,10 @@ interface InvitesResponse {
 
 export const getInvitesService = async (teamId: string): Promise<InvitesResponse> => {
   if (USE_MOCKS) return mockTeam.getInvitesService(teamId);
-  return getData({
+  const response: Omit<InvitesResponse, "data"> & { data: TeamInvite[] | null } = await getData({
     endPoint: `/v1/user/teams/${teamId}/invitations/pending`,
   });
+  return { ...response, data: response.data ?? [] };
 };
 /* -----------------------------------------
    CANCEL INVITE
