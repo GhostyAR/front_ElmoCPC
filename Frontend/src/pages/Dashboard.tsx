@@ -19,8 +19,8 @@ import { clearSession } from "@/services/authSession";
 
 const paymentInfo = {
   ticketPrice: 660000,
-  cardNumber: "6104-3387-4761-8581",
-  bankName: "بانک ملت مهدی تقی دولابی",
+  cardNumber: "6104331215648305",
+  bankName: "بانک ملت عرفان یوسفی آبادی",
 };
 
 function Dashboard() {
