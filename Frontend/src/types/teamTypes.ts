@@ -138,18 +138,16 @@ export interface DeleteTeamErrorResponse {
 // ===========================
 // INVITE USER (دعوت کاربر)
 // ===========================
-export interface Member {
-  first_name: string;
-  last_name: string;
+export interface InviteRecipient {
   email: string;
-  phone: string;
-  national_code: string;
-  tshirt_size: string;
-  university: string;
 }
 
 export interface InviteUserPayload {
-  members: Member[];
+  members: InviteRecipient[];
+}
+
+export interface InviteEligibilityResponse {
+  eligible: boolean;
 }
 
 

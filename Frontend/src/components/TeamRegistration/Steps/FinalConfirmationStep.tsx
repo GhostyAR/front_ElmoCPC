@@ -9,6 +9,7 @@ import {
 } from "lucide-react";
 import FormHeader from "../Common/FormHeader";
 import EditButton from "../FormControls/EditButton";
+import type { InviteRecipient } from "@/types/teamTypes";
 import { cn } from "@/lib/utils";
 
 interface TeamInfo {
@@ -16,40 +17,15 @@ interface TeamInfo {
   teamDescription: string;
 }
 
-interface MemberData {
-  name: string;
-  familyName: string;
-  email: string;
-  phone: string;
-  university: string;
-  nationalCode?: string;
-  tshirtSize?: string;
-}
-
 interface AdvancedFinalConfirmationStepProps {
   teamInfo: TeamInfo;
-  member1: MemberData;
-  member2: MemberData;
+  member1: InviteRecipient;
+  member2: InviteRecipient;
   onEditStep: (step: number) => void;
   onBack: () => void;
   onSubmit: () => Promise<void>;
   isSubmitting: boolean;
 }
-
-interface MemberFieldProps {
-  label: string;
-  value: string;
-  ltr?: boolean;
-}
-
-const MemberField = ({ label, value, ltr = false }: MemberFieldProps) => (
-  <div className="user-field">
-    <div className="user-field-key">{label}</div>
-    <div className="user-field-val" dir={ltr ? "ltr" : "rtl"}>
-      {value || "—"}
-    </div>
-  </div>
-);
 
 const notes: { text: string; tone?: string }[] = [
   {
@@ -66,7 +42,7 @@ const notes: { text: string; tone?: string }[] = [
     tone: "text-danger",
   },
   {
-    text: "اطمینان حاصل کنید که اطلاعات تماس اعضا صحیح است",
+    text: "اطمینان حاصل کنید که ایمیل اعضا صحیح است",
     tone: "text-warning",
   },
 ];
@@ -95,7 +71,7 @@ const AdvancedFinalConfirmationStep = ({
   };
 
   const invitedCount = [member1, member2].filter(
-    (member) => member.name || member.email
+    (member) => member.email
   ).length;
 
   const renderTeamInfo = () => (
@@ -109,6 +85,7 @@ const AdvancedFinalConfirmationStep = ({
         type="button"
         className="accordion-trigger"
         onClick={() => toggleSection("team")}
+        disabled={isSubmitting}
         aria-expanded={expandedSections.team}
       >
         <span className="row">
@@ -132,7 +109,7 @@ const AdvancedFinalConfirmationStep = ({
       {expandedSections.team && (
         <div className="accordion-panel">
           <div className="card-actions">
-            <EditButton onClick={() => onEditStep(0)} label="ویرایش" />
+            <EditButton onClick={() => onEditStep(0)} label="ویرایش" disabled={isSubmitting} />
           </div>
 
           <div className="kv-list">
@@ -153,7 +130,7 @@ const AdvancedFinalConfirmationStep = ({
   );
 
   const renderMemberInfo = (
-    member: MemberData,
+    member: InviteRecipient,
     title: string,
     memberNumber: number,
     sectionKey: "member1" | "member2"
@@ -169,6 +146,7 @@ const AdvancedFinalConfirmationStep = ({
           type="button"
           className="accordion-trigger"
           onClick={() => toggleSection(sectionKey)}
+          disabled={isSubmitting}
           aria-expanded={expandedSections[sectionKey]}
         >
           <span className="row">
@@ -177,10 +155,8 @@ const AdvancedFinalConfirmationStep = ({
             </span>
             <span className="list-main">
               <span className="list-title">{title}</span>
-              <span className="list-meta">
-                {member.name || member.familyName
-                  ? `${member.name} ${member.familyName}`.trim()
-                  : "اطلاعات عضو ثبت نشده است"}
+              <span className="list-meta wrap-anywhere" dir={member.email ? "ltr" : "rtl"}>
+                {member.email || "ایمیل عضو ثبت نشده است"}
               </span>
             </span>
           </span>
@@ -196,25 +172,7 @@ const AdvancedFinalConfirmationStep = ({
               <EditButton
                 onClick={() => onEditStep(memberNumber)}
                 label="ویرایش"
-              />
-            </div>
-
-            <div className="user-fields">
-              <MemberField
-                label="نام و نام خانوادگی"
-                value={`${member.name} ${member.familyName}`.trim()}
-              />
-              <MemberField label="ایمیل" value={member.email} ltr />
-              <MemberField label="شماره موبایل" value={member.phone} ltr />
-              <MemberField label="دانشگاه" value={member.university} />
-              <MemberField
-                label="کد ملی"
-                value={member.nationalCode ?? ""}
-                ltr
-              />
-              <MemberField
-                label="سایز تیشرت"
-                value={member.tshirtSize || "M"}
+                disabled={isSubmitting}
               />
             </div>
           </div>
@@ -261,6 +219,7 @@ const AdvancedFinalConfirmationStep = ({
             type="button"
             className="accordion-trigger"
             onClick={() => toggleSection("notes")}
+            disabled={isSubmitting}
             aria-expanded={expandedSections.notes}
           >
             <span className="row">

@@ -2,25 +2,15 @@
 import { useState, useEffect, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
-import { createTeamService, getTeamService, inviteUserService, updateTeamService } from "@/services/teamService";
+import { createTeamService, getTeamService, inviteUserService, lookupInviteRecipientService, updateTeamService } from "@/services/teamService";
 import useUserStore from "@/store/userStore/userStore";
 import { USE_MOCKS } from "@/services/mock/flags";
 import { clearWizardDraft, getAccessToken, getWizardStorageKey } from "@/services/authSession";
-import type { CreateTeamPayload, InviteUserPayload } from "@/types/teamTypes";
+import type { CreateTeamPayload, InviteRecipient } from "@/types/teamTypes";
 
 interface TeamInfo {
   teamName: string;
   teamDescription: string;
-}
-
-interface MemberData {
-  name: string;
-  familyName: string;
-  email: string;
-  phone: string;
-  university: string;
-  nationalCode?: string;
-  tshirtSize?: string;
 }
 
 export const useTeamRegistration = (
@@ -34,65 +24,54 @@ export const useTeamRegistration = (
     teamName: "",
     teamDescription: "",
   });
-  const [member1, setMember1] = useState<MemberData>({
-    name: "",
-    familyName: "",
-    email: "",
-    phone: "",
-    university: "",
-    nationalCode: "",
-    tshirtSize: "M",
-  });
-  const [member2, setMember2] = useState<MemberData>({
-    name: "",
-    familyName: "",
-    email: "",
-    phone: "",
-    university: "",
-    nationalCode: "",
-    tshirtSize: "M",
-  });
+  const [member1, setMember1] = useState<InviteRecipient>({ email: "" });
+  const [member2, setMember2] = useState<InviteRecipient>({ email: "" });
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const [restoring, setRestoring] = useState(USE_MOCKS);
+  const [restoring, setRestoring] = useState(true);
+  const [restoreError, setRestoreError] = useState(false);
 
   useEffect(() => {
     let active = true;
     const read = (field: string) => localStorage.getItem(getWizardStorageKey(field));
     async function restore() {
       const savedId = read("teamId");
-      if (USE_MOCKS) {
-        if (!savedId || !getAccessToken()) {
-          clearWizardDraft();
-          return;
-        }
-        const team = await getTeamService();
-        if (!active) return;
-        if (String(team.id) !== savedId || team.status !== "draft" ||
-          team.creator_id !== useUserStore.getState().authUser?.id) {
-          clearWizardDraft();
-          return;
-        }
-        const step = Number(read("currentStep") ?? 1);
-        setCurrentStep(Number.isInteger(step) && step >= 0 && step <= 3 ? step : 1);
-        setTeamInfo({ teamName: team.name, teamDescription: team.description });
-      } else {
-        const info = read("teamInfo");
-        if (info) setTeamInfo(JSON.parse(info));
+      if (!savedId || !getAccessToken()) {
+        clearWizardDraft();
+        return;
       }
+
+      const team = await getTeamService();
+      if (!active) return;
+      if (String(team.id) !== savedId || team.status !== "draft" ||
+        team.creator_id !== useUserStore.getState().authUser?.id) {
+        clearWizardDraft();
+        return;
+      }
+      const step = Number(read("currentStep") ?? 1);
+      setCurrentStep(Number.isInteger(step) && step >= 0 && step <= 3 ? step : 1);
+      setTeamInfo({ teamName: team.name, teamDescription: team.description });
       const first = read("member1");
       const second = read("member2");
       if (savedId) setTeamId(Number(savedId));
-      if (first) setMember1(JSON.parse(first));
-      if (second) setMember2(JSON.parse(second));
+      if (first) setMember1({ email: JSON.parse(first)?.email ?? "" });
+      if (second) setMember2({ email: JSON.parse(second)?.email ?? "" });
     }
-    restore().catch(() => { if (active && USE_MOCKS) clearWizardDraft(); })
+    restore().catch((error: any) => {
+      if (!active) return;
+      const status = error?.response?.status;
+      if (status === 404 || error?.messages?.team?.not_found) {
+        clearWizardDraft();
+      } else {
+        setRestoreError(true);
+      }
+    })
       .finally(() => { if (active) setRestoring(false); });
     return () => { active = false; };
   }, [setCurrentStep]);
 
   useEffect(() => {
-    if (!USE_MOCKS || (!restoring && teamId)) {
+    if (!restoring && teamId) {
       localStorage.setItem(getWizardStorageKey("currentStep"), currentStep.toString());
     }
   }, [currentStep, restoring, teamId]);
@@ -117,7 +96,7 @@ export const useTeamRegistration = (
         description: values.teamDescription,
       };
 
-      const team = USE_MOCKS && teamId
+      const team = teamId
         ? await updateTeamService(String(teamId), teamPayload)
         : (await createTeamService(teamPayload)).data;
       if (team?.id) {
@@ -149,15 +128,19 @@ export const useTeamRegistration = (
     }
   }, [navigate, saveToLocalStorage, setCurrentStep, teamId]);
 
-  const handleMember1Submit = useCallback((values: MemberData) => {
-    saveToLocalStorage("member1", values);
-    toast.success("اطلاعات عضو دوم ذخیره شد!");
+  const handleMember1Submit = useCallback(({ email }: InviteRecipient) => {
+    const member = { email: email.trim() };
+    setMember1(member);
+    saveToLocalStorage("member1", member);
+    toast.success("ایمیل عضو دوم ذخیره شد!");
     setCurrentStep(2);
   }, [saveToLocalStorage, setCurrentStep]);
 
-  const handleMember2Submit = useCallback((values: MemberData) => {
-    saveToLocalStorage("member2", values);
-    toast.success("اطلاعات عضو سوم ذخیره شد!");
+  const handleMember2Submit = useCallback(({ email }: InviteRecipient) => {
+    const member = { email: email.trim() };
+    setMember2(member);
+    saveToLocalStorage("member2", member);
+    toast.success("ایمیل عضو سوم ذخیره شد!");
     setCurrentStep(3);
   }, [saveToLocalStorage, setCurrentStep]);
 
@@ -167,46 +150,24 @@ export const useTeamRegistration = (
       return;
     }
 
-    // Validate required fields
-    const requiredFields = ["name", "familyName", "email", "phone", "university"];
-    
-    for (const member of [member1, member2]) {
-      for (const field of requiredFields) {
-        if (!member[field as keyof MemberData]) {
-          toast.error(`لطفا اطلاعات ${getFieldLabel(field)} را کامل کنید`);
-          return;
-        }
-      }
+    const members = [member1, member2].map(({ email }) => ({ email: email.trim() }));
+    if (members.some(({ email }) => !email)) {
+      toast.error("لطفاً ایمیل هر دو عضو را وارد کنید");
+      return;
     }
 
     try {
       setIsSubmitting(true);
 
-      const membersPayload: InviteUserPayload = {
-        members: [
-          {
-            first_name: member1.name,
-            last_name: member1.familyName,
-            email: member1.email,
-            phone: member1.phone,
-            university: member1.university,
-            national_code: member1.nationalCode || "",
-            tshirt_size: member1.tshirtSize || "M",
-          },
-          {
-            first_name: member2.name,
-            last_name: member2.familyName,
-            email: member2.email,
-            phone: member2.phone,
-            university: member2.university,
-            national_code: member2.nationalCode || "",
-            tshirt_size: member2.tshirtSize || "M",
-          },
-        ],
-      };
+      const eligibility = await Promise.all(
+        members.map(({ email }) => lookupInviteRecipientService(String(teamId), email))
+      );
+      if (eligibility.some(({ eligible }) => !eligible)) {
+        toast.error("هر دو ایمیل باید متعلق به حساب‌های تأییدشده باشند");
+        return;
+      }
 
-      console.log("📨 دعوت اعضا:", membersPayload);
-      await inviteUserService(teamId.toString(), membersPayload);
+      await inviteUserService(teamId.toString(), { members });
 
       toast.success(
         "اعضا دعوت شدند. پس از تایید اعضا نسبت به نهایی کردن تیم اقدام کنید"
@@ -244,17 +205,6 @@ export const useTeamRegistration = (
     setCurrentStep(step);
   }, [setCurrentStep]);
 
-  const getFieldLabel = (field: string): string => {
-    const labels: Record<string, string> = {
-      name: "نام",
-      familyName: "نام خانوادگی",
-      email: "ایمیل",
-      phone: "شماره موبایل",
-      university: "دانشگاه",
-    };
-    return labels[field] || field;
-  };
-
   return {
     teamId,
     teamInfo,
@@ -262,13 +212,12 @@ export const useTeamRegistration = (
     member2,
     isSubmitting,
     restoring,
+    restoreError,
     handleCreateTeam,
     handleMember1Submit,
     handleMember2Submit,
     handleFinalSubmit,
     handleEditStep,
     updateTeamInfo: setTeamInfo,
-    updateMember1: setMember1,
-    updateMember2: setMember2,
   };
 };

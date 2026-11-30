@@ -82,7 +82,8 @@ interface SignUpFormValues {
 function SignUp() {
   const navigate = useNavigate();
   const [params] = useSearchParams();
-  const invite = USE_MOCKS ? params.get("invite") : null;
+  // Keep the invite while a new recipient completes the existing signup flow.
+  const invite = params.get("invite");
   const inviteQuery = invite ? `?invite=${encodeURIComponent(invite)}` : "";
   const [step, setStep] = useState<"form" | "otp">("form");
   const [userData, setUserData] = useState<RegisterPayload | null>(null);

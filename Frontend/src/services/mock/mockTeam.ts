@@ -1,4 +1,4 @@
-import type { CreateTeamPayload, CreateTeamSuccessResponse, Team as ParticipantTeam, GetInvitesSuccessResponse, InviteUserPayload, TeamStatus, UpdateTeamPayload } from "@/types/teamTypes";
+import type { CreateTeamPayload, CreateTeamSuccessResponse, Team as ParticipantTeam, GetInvitesSuccessResponse, InviteEligibilityResponse, InviteUserPayload, TeamStatus, UpdateTeamPayload } from "@/types/teamTypes";
 import type { DashboardTeam } from "../teamService";
 import type { Team } from "../adminServices";
 import { clearWizardDraft } from "../authSession";
@@ -121,17 +121,35 @@ export async function inviteUserService(id: string, payload: InviteUserPayload) 
       if (state.teams.some(team => team.members.some(m => normalized(m.email) === email))) {
         fail(409, "email", "already_in_team", "این کاربر عضو یک تیم است");
       }
+      const user = state.users.find(item => normalized(item.email) === email);
+      if (!user || !user.email_verified) {
+        fail(409, "email", "not_found", "این ایمیل متعلق به یک حساب تأییدشده نیست");
+      }
       recipients.add(email);
     }
     const createdAt = new Date().toISOString();
     const expiresAt = new Date(Date.now() + 2 * 86_400_000).toISOString();
-    for (const { first_name, last_name, email } of payload.members) {
+    for (const { email } of payload.members) {
+      const address = normalized(email);
+      const user = state.users.find(user => normalized(user.email) === address);
       state.invites.push({
-        id: state.nextInviteId++, first_name, last_name, email: normalized(email), token: crypto.randomUUID(),
+        id: state.nextInviteId++, first_name: user?.first_name ?? "", last_name: user?.last_name ?? "",
+        email: address, token: crypto.randomUUID(),
         teamId: team.id, invitedBy: team.creator_id, status: "pending", createdAt, expiresAt, expires_at: expiresAt, data: null,
       });
     }
   });
+}
+
+export async function lookupInviteRecipientService(
+  id: string,
+  email: string
+): Promise<InviteEligibilityResponse> {
+  await delay();
+  const state = readMockState();
+  editableTeam(state, id);
+  const user = state.users.find(item => normalized(item.email) === normalized(email));
+  return { eligible: Boolean(user?.email_verified) };
 }
 
 export async function getInvitesService(id: string): Promise<GetInvitesSuccessResponse> {

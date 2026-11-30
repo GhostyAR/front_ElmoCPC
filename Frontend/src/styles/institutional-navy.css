@@ -730,6 +730,17 @@ hr,
   color: var(--destructive);
 }
 
+.field-help,
+.field-success {
+  display: block;
+  margin-top: 0.45rem;
+  font-size: 0.82rem;
+  line-height: 1.5;
+}
+
+.field-help { color: var(--muted-foreground); }
+.field-success { color: var(--status-accepted); }
+
 .check-row {
   display: flex;
   align-items: flex-start;

@@ -50,7 +50,8 @@ interface EmailFormValues {
 function Login() {
   const navigate = useNavigate();
   const [params] = useSearchParams();
-  const invite = USE_MOCKS ? params.get("invite") : null;
+  // Keep the invite while a real recipient completes the existing OTP flow.
+  const invite = params.get("invite");
   const inviteQuery = invite ? `?invite=${encodeURIComponent(invite)}` : "";
   const [step, setStep] = useState<"email" | "otp">("email");
   const [userEmail, setUserEmail] = useState("");
