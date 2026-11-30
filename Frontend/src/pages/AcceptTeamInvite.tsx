@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Navigate, useSearchParams, useNavigate } from "react-router-dom";
 import { USE_MOCKS } from "@/services/mock/flags";
-import { getAccessToken } from "@/services/authSession";
+import { getAccessToken, saveSession } from "@/services/authSession";
 import { AlertCircle, Users } from "lucide-react";
 import { toast } from "sonner";
 import ELMOCPC from "@/assets/ELMOCPC.svg";
@@ -20,16 +20,21 @@ function AcceptTeamInvite() {
   const token = searchParams.get("token");
 
   const handleAcceptTeamInvite = async () => {
-    try {
-      if (!token) {
-        toast.error("توکن دعوت یافت نشد");
-        return;
-      }
+    if (!token) {
+      toast.error("توکن دعوت یافت نشد");
+      return;
+    }
 
+    try {
       setLoading(true);
       setError(null);
 
-      await acceptInviteService(token);
+      const response = await acceptInviteService(token);
+      if (!USE_MOCKS && response && response.data?.access_token) {
+        // Legacy public links may provision the recipient and return a fresh
+        // session. Preserve that existing behavior for the dashboard redirect.
+        saveSession(response.data);
+      }
 
       toast.success("شما با موفقیت به تیم اضافه شدید!");
 
@@ -38,6 +43,13 @@ function AcceptTeamInvite() {
       }, 1500);
     } catch (err: any) {
       console.error("Error accepting team invite:", err);
+
+      // Public legacy links still try acceptance first. New email-only links
+      // return 401 until the recipient completes login or signup.
+      if (!USE_MOCKS && err?.response?.status === 401) {
+        navigate(`/login?invite=${encodeURIComponent(token)}`);
+        return;
+      }
 
       let errorMsg = "خطا در قبول دعوت";
 

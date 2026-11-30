@@ -1,5 +1,5 @@
 import source from "../inviteMember.tsx?raw";
-import { act, fireEvent, render, renderHook, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, renderHook, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { describe, expect, it, vi } from "vitest";
 import BuildTeam from "../BuildTeam";
@@ -8,6 +8,7 @@ import InviteMember from "../inviteMember";
 import { loginService, verifyOtpLoginService } from "@/services/authService";
 import { useState } from "react";
 import { useTeamRegistration } from "@/hooks/TeamRegistration/useTeamRegistration";
+import * as teamService from "@/services/teamService";
 import { createTeamService, deleteTeamService } from "@/services/teamService";
 import { getWizardStorageKey, saveSession } from "@/services/authSession";
 import { readMockState } from "@/services/mock/mockData";
@@ -25,14 +26,10 @@ describe("InviteMember design shell", () => {
     );
 
     expect(screen.getByText("دعوت عضو جدید")).toBeInTheDocument();
-    expect(screen.getByLabelText("نام")).toBeInTheDocument();
-    expect(screen.getByLabelText("نام خانوادگی")).toBeInTheDocument();
+    expect(container.querySelectorAll("form input, form select, form textarea")).toHaveLength(1);
     expect(screen.getByRole("main")).toHaveAttribute("dir", "rtl");
     expect(screen.getByLabelText("ایمیل")).toHaveAttribute("dir", "ltr");
-    expect(screen.getByLabelText("شماره موبایل")).toHaveAttribute("dir", "ltr");
-    expect(container.querySelector(".auth-card.auth-card-2xl")).toBeInTheDocument();
-    expect(container.querySelector(".form-grid")).toBeInTheDocument();
-    expect(container.querySelector(".select")).toBeInTheDocument();
+    expect(container.querySelector(".auth-card")).toBeInTheDocument();
     expect(container.querySelector(".btn.btn-yellow")).toBeInTheDocument();
     expect(container.querySelector(".btn.btn-ghost")).toBeInTheDocument();
     expect(container.querySelectorAll(".corner-logo")).toHaveLength(2);
@@ -47,8 +44,9 @@ describe("InviteMember design shell", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "ارسال دعوت" }));
 
-    await screen.findByText("نام الزامی است");
-    expect(container.querySelectorAll(".fl + .field-error")).toHaveLength(6);
+    await screen.findByText("ایمیل الزامی است");
+    expect(container.querySelectorAll(".fl + .field-error")).toHaveLength(1);
+    expect(screen.getByLabelText("ایمیل")).toHaveAccessibleDescription("ایمیل الزامی است");
   });
 
   it("does not use the old background or hardcoded brand colors", () => {
@@ -61,16 +59,66 @@ it("sends a standalone invite from the signed-in captain's team with no wizard d
   const email = "draft@example.test";
   await loginService({ email });
   saveSession((await verifyOtpLoginService({ email, code: "111111" })).data);
-  const { container } = render(<MemoryRouter><InviteMember /></MemoryRouter>);
-  const fields = { name: "Demo", familyName: "Student", email: "guest@example.test",
-    phone: "09123456789", university: "Demo", nationalCode: "1234567890" };
-  for (const [name, value] of Object.entries(fields)) {
-    fireEvent.change(container.querySelector(`[name="${name}"]`)!, { target: { value } });
-  }
+  render(<MemoryRouter><InviteMember /></MemoryRouter>);
+  const recipient = "member-a@example.test";
+  const invite = vi.spyOn(teamService, "inviteUserService");
+  fireEvent.change(screen.getByLabelText("ایمیل"), { target: { value: recipient } });
+  await screen.findByText("این ایمیل برای یک حساب تأییدشده ثبت شده است.");
   fireEvent.click(screen.getByRole("button", { name: "ارسال دعوت" }));
+  await waitFor(() => expect(invite).toHaveBeenCalledWith("10", { members: [{ email: recipient }] }));
   await waitFor(() => expect(readMockState().invites).toContainEqual(expect.objectContaining({
-    email: fields.email, teamId: 10,
+    email: recipient, teamId: 10,
   })));
+});
+
+it("requires a fresh eligible lookup before enabling a standalone invite", async () => {
+  localStorage.clear();
+  const email = "draft@example.test";
+  await loginService({ email });
+  saveSession((await verifyOtpLoginService({ email, code: "111111" })).data);
+  render(<MemoryRouter><InviteMember /></MemoryRouter>);
+
+  const submit = screen.getByRole("button", { name: "ارسال دعوت" });
+  expect(submit).toBeEnabled();
+  const input = screen.getByLabelText("ایمیل");
+  fireEvent.change(input, { target: { value: "member-a@example.test" } });
+  expect(submit).toBeDisabled();
+  fireEvent.blur(input);
+  await screen.findByText("این ایمیل برای یک حساب تأییدشده ثبت شده است.");
+  expect(submit).toBeEnabled();
+
+  fireEvent.change(input, { target: { value: "missing@example.test" } });
+  fireEvent.blur(input);
+  expect(submit).toBeDisabled();
+  await screen.findByText("حساب تأییدشده‌ای با این ایمیل پیدا نشد.");
+});
+
+it.each(["not_found", "unverified"] as const)("shows backend %s rejection and lets the unchanged email recover on retry", async (errorKey) => {
+  localStorage.clear();
+  const email = "draft@example.test";
+  await loginService({ email });
+  saveSession((await verifyOtpLoginService({ email, code: "111111" })).data);
+  render(<MemoryRouter><InviteMember /></MemoryRouter>);
+
+  const recipient = "member-a@example.test";
+  const input = screen.getByLabelText("ایمیل");
+  fireEvent.change(input, { target: { value: recipient } });
+  await screen.findByText("این ایمیل برای یک حساب تأییدشده ثبت شده است.");
+
+  const invite = vi.spyOn(teamService, "inviteUserService").mockRejectedValueOnce({
+    response: { data: { messages: { email: { [errorKey]: "recipient is no longer eligible" } } } },
+  });
+  try {
+    fireEvent.click(screen.getByRole("button", { name: "ارسال دعوت" }));
+    await screen.findByText("حساب تأییدشده‌ای با این ایمیل پیدا نشد.");
+    expect(screen.getByRole("button", { name: "تلاش دوباره" })).toBeEnabled();
+
+    fireEvent.click(screen.getByRole("button", { name: "تلاش دوباره" }));
+    await screen.findByText("این ایمیل برای یک حساب تأییدشده ثبت شده است.");
+    expect(screen.getByRole("button", { name: "ارسال دعوت" })).toBeEnabled();
+  } finally {
+    invite.mockRestore();
+  }
 });
 
 it("resumes the captain's own wizard and sends both invitations to its draft team", async () => {
@@ -80,21 +128,63 @@ it("resumes the captain's own wizard and sends both invitations to its draft tea
   saveSession((await verifyOtpLoginService({ email, code: "111111" })).data);
   const { data: team } = await createTeamService({ name: "Wizard team", description: "" });
   localStorage.setItem(getWizardStorageKey("teamId"), String(team.id));
-  localStorage.setItem(getWizardStorageKey("currentStep"), "2");
-  const hook = renderHook(() => {
-    const [step, setStep] = useState(0);
-    return { step, wizard: useTeamRegistration(step, setStep) };
-  }, { wrapper: MemoryRouter });
-  await waitFor(() => expect(hook.result.current.step).toBe(2));
-  const member = { name: "Pat", familyName: "Demo", email: "member-a@example.test", phone: "09123456789", university: "Demo" };
-  act(() => {
-    hook.result.current.wizard.updateMember1(member);
-    hook.result.current.wizard.updateMember2({ ...member, email: "member-b@example.test" });
-  });
-  await act(() => hook.result.current.wizard.handleFinalSubmit());
-  expect(readMockState().invites.filter(i => i.teamId === team.id)).toHaveLength(2);
+  localStorage.setItem(getWizardStorageKey("currentStep"), "1");
+  const members = [{ email: "member-a@example.test" }, { email: "member-b@example.test" }];
+  localStorage.setItem(getWizardStorageKey("member1"), JSON.stringify({
+    ...members[0], name: "Legacy name", phone: "09123456789",
+  }));
+  const { container } = render(<MemoryRouter><BuildTeam /></MemoryRouter>);
+  for (const member of members) {
+    const input = await screen.findByRole("textbox", { name: "ایمیل" });
+    expect(container.querySelectorAll("form input, form select, form textarea")).toHaveLength(1);
+    if (member === members[0]) expect(input).toHaveValue(member.email);
+    fireEvent.change(input, { target: { value: member.email } });
+    fireEvent.blur(input);
+    await screen.findByText("این ایمیل برای یک حساب تأییدشده ثبت شده است.");
+    await act(async () => { fireEvent.click(screen.getByRole("button", { name: "ذخیره و ادامه" })); });
+  }
+  const review = await screen.findByRole("button", { name: "ارسال دعوت به اعضا" });
+  expect(within(screen.getByRole("main")).queryByText("Legacy name")).not.toBeInTheDocument();
+  expect(screen.getByText(members[0].email)).toBeInTheDocument();
+  expect(screen.getByText(members[1].email)).toBeInTheDocument();
+  const invite = vi.spyOn(teamService, "inviteUserService");
+  const confirm = vi.spyOn(window, "confirm").mockReturnValue(true);
+  try {
+    await act(async () => { fireEvent.click(review); });
+    expect(invite).toHaveBeenCalledExactlyOnceWith(String(team.id), { members });
+    expect(readMockState().invites.filter(i => i.teamId === team.id)).toHaveLength(2);
+  } finally {
+    invite.mockRestore();
+    confirm.mockRestore();
+  }
   await deleteTeamService(String(team.id));
   expect(localStorage.getItem(getWizardStorageKey("teamId"))).toBeNull();
+});
+
+it("rechecks restored wizard recipients before any review submission", async () => {
+  localStorage.clear();
+  const email = "captain@example.test";
+  await loginService({ email });
+  saveSession((await verifyOtpLoginService({ email, code: "111111" })).data);
+  const { data: team } = await createTeamService({ name: "Protected wizard team", description: "" });
+  localStorage.setItem(getWizardStorageKey("teamId"), String(team.id));
+  localStorage.setItem(getWizardStorageKey("currentStep"), "3");
+  localStorage.setItem(getWizardStorageKey("member1"), JSON.stringify({ email: "missing@example.test" }));
+  localStorage.setItem(getWizardStorageKey("member2"), JSON.stringify({ email: "member-a@example.test" }));
+
+  render(<MemoryRouter><BuildTeam /></MemoryRouter>);
+  const invite = vi.spyOn(teamService, "inviteUserService");
+  const confirm = vi.spyOn(window, "confirm").mockReturnValue(true);
+  try {
+    const review = await screen.findByRole("button", { name: "ارسال دعوت به اعضا" });
+    await act(async () => { fireEvent.click(review); });
+    expect(invite).not.toHaveBeenCalled();
+    expect(readMockState().invites.filter((item) => item.teamId === team.id)).toHaveLength(0);
+  } finally {
+    invite.mockRestore();
+    confirm.mockRestore();
+  }
+  await deleteTeamService(String(team.id));
 });
 
 it("discards a saved team ID and invitee details belonging to a different team", async () => {
@@ -109,7 +199,7 @@ it("discards a saved team ID and invitee details belonging to a different team",
     return useTeamRegistration(step, setStep);
   }, { wrapper: MemoryRouter });
   await waitFor(() => expect(localStorage.getItem(getWizardStorageKey("teamId"))).toBeNull());
-  expect(result.current.member1.name).toBe("");
+  expect(result.current.member1).toEqual({ email: "" });
 });
 
 it("shows the restored draft name and description when reloading the team edit step", async () => {

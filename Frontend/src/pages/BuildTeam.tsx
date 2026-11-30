@@ -15,19 +15,19 @@ function TeamRegistration() {
   const [currentStep, setCurrentStep] = useState(0);
 
   const {
+    teamId,
     teamInfo,
     member1,
     member2,
     isSubmitting,
     restoring,
+    restoreError,
     handleCreateTeam,
     handleMember1Submit,
     handleMember2Submit,
     handleFinalSubmit,
     handleEditStep,
     updateTeamInfo,
-    updateMember1,
-    updateMember2,
   } = useTeamRegistration(currentStep, setCurrentStep);
 
   const steps = [
@@ -66,13 +66,11 @@ function TeamRegistration() {
             memberType="دوم"
             memberNumber={1}
             initialValues={member1}
-            onSubmit={(values) => {
-              updateMember1(values);
-              handleMember1Submit(values);
-            }}
+            onSubmit={handleMember1Submit}
             onBack={handleBackDashboard}
             isSubmitting={isSubmitting}
             backButtonText="بعدا دعوت می کنم یا تیم زیر 3 نفره دارم"
+            teamId={teamId}
           />
         );
       case 2:
@@ -81,13 +79,11 @@ function TeamRegistration() {
             memberType="سوم"
             memberNumber={2}
             initialValues={member2}
-            onSubmit={(values) => {
-              updateMember2(values);
-              handleMember2Submit(values);
-            }}
+            onSubmit={handleMember2Submit}
             onBack={handleBack}
             isSubmitting={isSubmitting}
             backButtonText="قبلی"
+            teamId={teamId}
           />
         );
       case 3:
@@ -121,7 +117,16 @@ function TeamRegistration() {
           key={currentStep}
           aria-labelledby="buildteam-title"
         >
-          {restoring ? <p role="status">در حال بارگذاری اطلاعات تیم...</p> : renderStep()}
+          {restoring ? (
+            <p role="status">در حال بارگذاری اطلاعات تیم...</p>
+          ) : restoreError ? (
+            <div className="alert alert-danger" role="alert">
+              <p>اطلاعات پیش‌نویس تیم بارگذاری نشد. لطفاً بعداً دوباره تلاش کنید.</p>
+              <button type="button" className="btn btn-ghost btn-lg" onClick={handleBackDashboard}>
+                بازگشت به داشبورد
+              </button>
+            </div>
+          ) : renderStep()}
         </section>
       </div>
 

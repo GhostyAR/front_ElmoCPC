@@ -1,79 +1,22 @@
-// src/pages/TeamRegistration/components/Steps/MemberInfoStep.tsx
-import { Formik, Form, Field, type FieldProps } from "formik";
+import { Formik, Form } from "formik";
+import { useState } from "react";
 import { User, ArrowLeft } from "lucide-react";
-import TShirtSizeSelect from "../Common/TShirtSizeSelect";
 import FormHeader from "../Common/FormHeader";
-import FormLayout from "../Common/FormLayout";
-import * as Yup from "yup";
+import InviteEmailField, { type InviteLookupStatus } from "../FormControls/InviteEmailField";
+import { inviteEmailSchema } from "../FormControls/inviteEmailSchema";
+import type { InviteRecipient } from "@/types/teamTypes";
+import { toast } from "sonner";
 
 interface MemberInfoStepProps {
   memberType: string;
   memberNumber: number;
-  initialValues: any;
-  onSubmit: (values: any) => void;
+  initialValues: InviteRecipient;
+  onSubmit: (values: InviteRecipient) => void;
   onBack: () => void;
   isSubmitting: boolean;
   backButtonText: string;
+  teamId: number | null;
 }
-
-const validationSchema = Yup.object({
-  name: Yup.string()
-    .min(2, "نام باید حداقل ۲ حرف باشد")
-    .max(50, "نام نباید بیشتر از ۵۰ حرف باشد")
-    .matches(/^[\u0600-\u06FFa-zA-Z\s]+$/, "نام فقط می‌تواند شامل حروف باشد")
-    .required("نام الزامی است"),
-
-  familyName: Yup.string()
-    .min(2, "نام خانوادگی باید حداقل ۲ حرف باشد")
-    .max(50, "نام خانوادگی نباید بیشتر از ۵۰ حرف باشد")
-    .matches(
-      /^[\u0600-\u06FFa-zA-Z\s]+$/,
-      "نام خانوادگی فقط می‌تواند شامل حروف باشد"
-    )
-    .required("نام خانوادگی الزامی است"),
-
-  email: Yup.string()
-    .email("فرمت ایمیل معتبر نیست")
-    .matches(
-      /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/,
-      "ایمیل معتبر وارد کنید"
-    )
-    .required("ایمیل الزامی است"),
-
-  phone: Yup.string()
-    .matches(/^09[0-9]{9}$/, "شماره موبایل باید با ۰۹ شروع شده و ۱۱ رقم باشد")
-    .required("شماره موبایل الزامی است"),
-
-  university: Yup.string()
-    .min(3, "نام دانشگاه باید حداقل ۳ حرف باشد")
-    .required("نام دانشگاه الزامی است"),
-
-  nationalCode: Yup.string()
-    .matches(/^[0-9]{10}$/, "کد ملی باید ۱۰ رقم باشد")
-    .required("کد ملی الزامی است"),
-
-  tshirtSize: Yup.string()
-    .oneOf(["M", "L", "XL", "XXL"], "سایز معتبر انتخاب کنید")
-    .required("سایز تیشرت الزامی است"),
-});
-
-interface TextFieldConfig {
-  name: string;
-  label: string;
-  type?: string;
-  dir?: "ltr" | "rtl";
-  maxLength?: number;
-  autoFocus?: boolean;
-}
-
-const textFields: TextFieldConfig[] = [
-  { name: "name", label: "نام", type: "text", autoFocus: true },
-  { name: "familyName", label: "نام خانوادگی", type: "text" },
-  { name: "email", label: "ایمیل", type: "email", dir: "ltr" },
-  { name: "phone", label: "شماره موبایل", type: "tel", dir: "ltr", maxLength: 11 },
-  { name: "university", label: "نام دانشگاه", type: "text" },
-  { name: "nationalCode", label: "کد ملی", type: "text", maxLength: 10 },
-];
 
 const MemberInfoStep = ({
   memberType,
@@ -83,63 +26,41 @@ const MemberInfoStep = ({
   onBack,
   isSubmitting,
   backButtonText,
+  teamId,
 }: MemberInfoStepProps) => {
+  const [eligibility, setEligibility] = useState<InviteLookupStatus>("idle");
+  const [eligibilityEmail, setEligibilityEmail] = useState("");
+  const handleSubmit = async (values: InviteRecipient) => {
+    const email = values.email.trim().toLowerCase();
+    if (!teamId || eligibility !== "eligible" || eligibilityEmail.trim().toLowerCase() !== email) {
+      toast.error("ابتدا ایمیل را بررسی و تأیید کنید");
+      return;
+    }
+    await onSubmit({ email: values.email.trim() });
+  };
   return (
     <Formik
       initialValues={initialValues}
-      validationSchema={validationSchema}
-      onSubmit={onSubmit}
+      validationSchema={inviteEmailSchema}
+      onSubmit={handleSubmit}
       enableReinitialize
     >
       {({ isSubmitting: formSubmitting }) => (
-        <Form>
+        <Form noValidate>
           <FormHeader
             icon={User}
             title={`عضو ${memberType}`}
-            description={`لطفا اطلاعات عضو ${memberType} را وارد کنید`}
+            description={`ایمیل عضو ${memberType} را وارد کنید`}
           />
 
-          <FormLayout>
-            {textFields.map((config) => {
-              const inputId = `member-${memberNumber}-${config.name}`;
-
-              return (
-                <Field key={config.name} name={config.name}>
-                  {({ field, meta }: FieldProps) => {
-                    const hasError = meta.touched && !!meta.error;
-
-                    return (
-                      <div>
-                        <div className="fl">
-                          <input
-                            {...field}
-                            id={inputId}
-                            type={config.type ?? "text"}
-                            dir={config.dir}
-                            maxLength={config.maxLength}
-                            autoFocus={config.autoFocus}
-                            placeholder=" "
-                            className="input fl-control"
-                            aria-invalid={hasError}
-                          />
-                          <label className="fl-label" htmlFor={inputId}>
-                            {config.label}
-                          </label>
-                        </div>
-                        {hasError && (
-                          <span className="field-error">
-                            {meta.error as string}
-                          </span>
-                        )}
-                      </div>
-                    );
-                  }}
-                </Field>
-              );
-            })}
-
-            <TShirtSizeSelect />
-          </FormLayout>
+          <InviteEmailField
+            id={`member-${memberNumber}-email`}
+            teamId={teamId}
+            onEligibilityChange={(status, email) => {
+              setEligibility(status);
+              setEligibilityEmail(email);
+            }}
+          />
 
           <div className="form-actions form-actions-fill">
             <button
@@ -159,7 +80,7 @@ const MemberInfoStep = ({
 
             <button
               type="submit"
-              disabled={formSubmitting || isSubmitting}
+              disabled={formSubmitting || isSubmitting || (Boolean(eligibilityEmail) && eligibility !== "eligible")}
               className="btn btn-yellow btn-lg"
             >
               {formSubmitting || isSubmitting ? "در حال ذخیره..." : "ذخیره و ادامه"}

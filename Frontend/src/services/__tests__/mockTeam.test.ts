@@ -2,6 +2,7 @@ import { beforeEach, expect, it, vi } from "vitest";
 import * as teams from "../teamService";
 import { loginService, verifyOtpLoginService } from "../authService";
 import { saveSession } from "../authSession";
+import { readMockState, updateMockState } from "../mock/mockData";
 
 vi.mock("../mock/flags", () => ({ USE_MOCKS: true }));
 vi.mock("../mock/helpers", async (original) => ({
@@ -71,6 +72,36 @@ it("validates duplicate recipients and all occupied slots before saving a batch"
   await teams.acceptInviteService(replacement.token);
   await teams.leaveTeamService(id);
   expect(await teams.getTeamForDashboardService()).toBeNull();
+});
+
+it("only reports verified registered accounts as eligible recipients", async () => {
+  await signIn("captain");
+  const id = await create();
+
+  await expect(teams.lookupInviteRecipientService(id, email("member-a")))
+    .resolves.toEqual({ eligible: true });
+  await expect(teams.lookupInviteRecipientService(id, email("missing")))
+    .resolves.toEqual({ eligible: false });
+
+  updateMockState((state) => {
+    const user = state.users.find((item) => item.email === email("member-a"));
+    if (user) user.email_verified = false;
+  });
+  await expect(teams.lookupInviteRecipientService(id, email("member-a")))
+    .resolves.toEqual({ eligible: false });
+});
+
+it("rejects an unknown or unverified recipient before creating any batch invite", async () => {
+  await signIn("captain");
+  const id = await create();
+  updateMockState((state) => {
+    const user = state.users.find((item) => item.email === email("member-a"));
+    if (user) user.email_verified = false;
+  });
+
+  await expect(invite(id, email("member-a"), email("missing"))).rejects.toMatchObject(status(409));
+  expect(await pending(id)).toHaveLength(0);
+  expect(readMockState().invites.filter((item) => item.teamId === Number(id))).toHaveLength(0);
 });
 
 it("isolates captain mutations and removes dependent invites on delete/recreate", async () => {

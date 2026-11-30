@@ -8,11 +8,13 @@ import type {
   TeamInvite,
   TeamStatus,
   // AcceptRejectInvitePayload,
-  InviteUserPayload
+  InviteUserPayload,
+  InviteEligibilityResponse,
 } from "@/types/teamTypes";
 
 import { getData, postData, putData, deleteData, postImageData } from "./services";
 import { USE_MOCKS } from "./mock/flags";
+import type { AuthUserWithTokens } from "@/types/authTypes";
 import * as mockTeam from "./mock/mockTeam";
 
 // تایپ برای تیم در داشبورد
@@ -147,9 +149,10 @@ export const createTeamService = async (
 ----------------------------------------- */
 export const getTeamService = async (): Promise<Team> => {
   if (USE_MOCKS) return mockTeam.getTeamService();
-  return getData({
+  const response = await getData({
     endPoint: "/v1/user/teams",
   });
+  return response?.data ?? response;
 };
 
 /* -----------------------------------------
@@ -160,10 +163,11 @@ export const updateTeamService = async (
   payload: UpdateTeamPayload
 ): Promise<Team> => {
   if (USE_MOCKS) return mockTeam.updateTeamService(teamId, payload);
-  return putData({
+  const response = await putData({
     endPoint: `/v1/user/teams/${teamId}`,
     data: payload,
   });
+  return response?.data ?? response;
 };
 
 /* -----------------------------------------
@@ -190,6 +194,21 @@ export const inviteUserService = async (
   });
 };
 
+/** Check one exact email without returning profile data. */
+export const lookupInviteRecipientService = async (
+  teamId: string,
+  email: string
+): Promise<InviteEligibilityResponse> => {
+  const normalizedEmail = email.trim();
+  if (USE_MOCKS) return mockTeam.lookupInviteRecipientService(teamId, normalizedEmail);
+  const response = await postData({
+    endPoint: `/v1/user/teams/${teamId}/invitations/check-recipient`,
+    data: { email: normalizedEmail },
+  });
+  const data = response?.data ?? response;
+  return { eligible: data?.eligible === true };
+};
+
 /* -----------------------------------------
    GET INVITES
 ----------------------------------------- */
@@ -203,9 +222,10 @@ interface InvitesResponse {
 
 export const getInvitesService = async (teamId: string): Promise<InvitesResponse> => {
   if (USE_MOCKS) return mockTeam.getInvitesService(teamId);
-  return getData({
+  const response: Omit<InvitesResponse, "data"> & { data: TeamInvite[] | null } = await getData({
     endPoint: `/v1/user/teams/${teamId}/invitations/pending`,
   });
+  return { ...response, data: response.data ?? [] };
 };
 /* -----------------------------------------
    CANCEL INVITE
@@ -233,7 +253,9 @@ export const removeMemberService = async (
 /* -----------------------------------------
    ACCEPT INVITE
 ----------------------------------------- */
-export const acceptInviteService = async (token: string): Promise<void> => {
+export const acceptInviteService = async (
+  token: string
+): Promise<{ data?: AuthUserWithTokens } | void> => {
   if (USE_MOCKS) return mockTeam.acceptInviteService(token);
   return postData({
     endPoint: `/v1/invitations/accept-team`,
