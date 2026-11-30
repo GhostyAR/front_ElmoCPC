@@ -23,15 +23,18 @@ export type DashboardTeam = {
   name: string;
   description: string;
   status: string;
+  wants_clothing?: boolean;
   creator_id: number;
   receipt_image_url?: string;
   members: {
     id: string;
+    userId?: number;
     name: string;
     familyName: string;
     email: string;
     phone: string;
     role: string;
+    tshirt_size?: string | null;
   }[];
 } | null;
 
@@ -103,22 +106,27 @@ export const getTeamForDashboardService = async (): Promise<DashboardTeam> => {
       endPoint: "/v1/user/teams",
     });
     
-    // مپ کردن داده‌های تیم به فرمت مورد نیاز داشبورد
+    const team = response.data;
+    if (!team) return null;
+
     return {
-      id: response.data.id.toString(),
-      name: response.data.name,
-      description: response.data.description,
-      status: response.data.status,
-      creator_id: response.data.creator_id,
-      receipt_image_url: response.data.receipt_image_url,
-      members: response.data.members?.map((member: any) => ({
-        id: member.id.toString(),
+      id: String(team.id),
+      name: team.name,
+      description: team.description,
+      status: team.status,
+      creator_id: team.creator_id,
+      receipt_image_url: team.receipt_image_url,
+      wants_clothing: typeof team.wants_clothing === "boolean" ? team.wants_clothing : undefined,
+      members: team.members?.map((member: any) => ({
+        id: String(member.id),
+        userId: member.userId,
         name: member.first_name,
         familyName: member.last_name,
         email: member.email,
         phone: member.phone,
-        role: member.id === response.data.creator_id ? "کاپیتان" : "عضو"
-      })) || []
+        role: String(member.userId ?? member.id) === String(team.creator_id) ? "کاپیتان" : "عضو",
+        tshirt_size: member.tshirt_size,
+      })) ?? [],
     };
   } catch (error) {
     // اگر تیمی وجود نداشت، null برمی‌گردانیم

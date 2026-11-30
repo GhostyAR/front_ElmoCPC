@@ -1,7 +1,7 @@
 // src/pages/Dashboard/components/TeamSection/TeamStatusCard.tsx
 import type { LucideIcon } from "lucide-react";
 import { USE_MOCKS } from "@/services/mock/flags";
-import MockPaymentInstructions from "../Common/MockPaymentInstructions";
+import PaymentBreakdown, { type DashboardPayment } from "../Common/PaymentBreakdown";
 import {
   AlertCircle,
   AlertTriangle,
@@ -23,12 +23,7 @@ interface TeamStatusCardProps {
     status: string;
     receipt_image_url?: string;
   };
-  formatPrice: (price: number) => string;
-  paymentInfo: {
-    ticketPrice: number;
-    cardNumber: string;
-    bankName: string;
-  };
+  paymentInfo?: DashboardPayment;
 }
 
 interface StatusConfig {
@@ -54,8 +49,8 @@ const statusConfig: Record<string, StatusConfig> = {
       "منتظر بمانید تا اعضای دعوت شده invitation را قبول کنند",
       "پس از تکمیل اعضا، روی دکمه 'ثبت نهایی تیم' کلیک کنید",
       USE_MOCKS
-        ? "پس از تایید مدیر، کاپیتان می‌تواند فیش نمونه را ثبت کند"
-        : "پس از ثبت نهایی، منتظر تایید از سمت ادمین‌ها باشید سپس هزینه ثبت‌نام را پرداخت و فیش را آپلود کنید",
+        ? "پس از تأیید مدیر، هر عضو تأییدشده می‌تواند فیش نمونه را ثبت کند"
+        : "پس از تأیید مدیران، کاپیتان مبلغ تیم را واریز می‌کند و هر عضو تأییدشده می‌تواند فیش را بارگذاری کند",
     ],
     note: "💡 توجه: تا زمانی که تیم در حالت پیش‌نویس است، امکان ویرایش اطلاعات تیم وجود دارد. پس از ثبت نهایی، ویرایش امکان‌پذیر نخواهد بود.",
   },
@@ -70,8 +65,8 @@ const statusConfig: Record<string, StatusConfig> = {
       "تیم شما برای بررسی به ادمین‌ها ارسال شده است",
       "لطفاً منتظر تایید نهایی از سوی ادمین‌ها باشید",
       USE_MOCKS
-        ? "پس از تایید مدیر، کاپیتان می‌تواند فیش نمونه را ثبت کند"
-        : "پس از تایید ادمین‌ها، می‌توانید هزینه ثبت‌نام را پرداخت کنید",
+        ? "پس از تأیید مدیر، هر عضو تأییدشده می‌تواند فیش نمونه را ثبت کند"
+        : "پس از تأیید مدیران، کاپیتان می‌تواند مبلغ تیم را واریز کند",
     ],
     note: "⏳ زمان بررسی معمولاً ۱ تا ۶ ساعت طول می‌کشد",
   },
@@ -83,10 +78,10 @@ const statusConfig: Record<string, StatusConfig> = {
     description:
       "تیم شما توسط ادمین‌ها تایید شده است. لطفاً برای تکمیل ثبت‌نام:",
     steps: USE_MOCKS ? [
-      "کاپیتان تیم یک فیش نمونه برای بررسی مدیر ثبت می‌کند",
+      "هر عضو تأییدشده می‌تواند یک فیش نمونه برای بررسی مدیر ثبت کند",
     ] : [
-      "هزینه ثبت‌نام را به شماره کارت مشخص شده واریز کنید",
-      "پس از واریز، فیش پرداختی را در سیستم آپلود کنید",
+      "کاپیتان مبلغ کل تیم را به شماره کارت درج‌شده واریز می‌کند",
+      "هر عضو تأییدشده تیم می‌تواند فیش پرداخت را بارگذاری کند",
       "پس از آپلود فیش، وضعیت شما به 'در انتظار تایید فیش' تغییر خواهد کرد",
     ],
     note: "",
@@ -132,17 +127,12 @@ const statusConfig: Record<string, StatusConfig> = {
 
 const TeamStatusCard = ({
   teamData,
-  formatPrice,
   paymentInfo,
 }: TeamStatusCardProps) => {
   const config = Object.hasOwn(statusConfig, teamData.status)
     ? statusConfig[teamData.status]
     : statusConfig.draft;
   const Icon = config.icon;
-  const note =
-    !USE_MOCKS && teamData.status === "waiting_for_payment"
-      ? `💰 مبلغ قابل پرداخت: ${formatPrice(paymentInfo.ticketPrice)}`
-      : config.note;
 
   return (
     <div className="stack">
@@ -167,17 +157,17 @@ const TeamStatusCard = ({
           ))}
         </ul>
 
-        {note && (
+        {config.note && (
           <div className={`alert ${config.alert}`}>
             <span className="alert-icon" aria-hidden="true">
               <AlertTriangle className="icon icon-sm" />
             </span>
-            <p>{note}</p>
+            <p>{config.note}</p>
           </div>
         )}
       </section>
 
-      {teamData.status === "waiting_for_payment" && (
+      {teamData.status === "waiting_for_payment" && paymentInfo && (
         <section className="card payment-card stack">
           <div className="row">
             <span className="stat-icon is-yellow" aria-hidden="true">
@@ -186,23 +176,7 @@ const TeamStatusCard = ({
             <h2 className="card-title">اطلاعات پرداخت</h2>
           </div>
 
-          {USE_MOCKS ? <MockPaymentInstructions /> : (
-            <div className="payment-grid">
-              <div className="payment-cell">
-                <p className="payment-label">مبلغ قابل پرداخت</p>
-                <p className="payment-amount">
-                  {formatPrice(paymentInfo.ticketPrice)}
-                </p>
-              </div>
-              <div className="payment-cell">
-                <p className="payment-label">شماره کارت</p>
-                <p className="payment-number" dir="ltr">
-                  {paymentInfo.cardNumber}
-                </p>
-                <p className="payment-bank">{paymentInfo.bankName}</p>
-              </div>
-            </div>
-          )}
+          <PaymentBreakdown payment={paymentInfo} />
         </section>
       )}
     </div>

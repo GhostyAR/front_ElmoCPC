@@ -15,6 +15,7 @@ interface TeamHeaderProps {
   invites: any[];
   onInviteMember: () => void;
   onUploadReceipt: () => void;
+  canUploadReceipt?: boolean;
   onDeleteTeam: () => void;
   onSubmitTeam: () => void;
 }
@@ -25,6 +26,7 @@ const TeamHeader = ({
   invites,
   onInviteMember,
   onUploadReceipt,
+  canUploadReceipt,
   onDeleteTeam,
   onSubmitTeam,
 }: TeamHeaderProps) => {
@@ -66,7 +68,7 @@ const TeamHeader = ({
           </button>
         )}
 
-        {teamData.status === "waiting_for_payment" && isCaptain && (
+        {canUploadReceipt && teamData.status === "waiting_for_payment" && (
           <button type="button" className="btn btn-secondary" onClick={onUploadReceipt}>
             <Upload className="icon-sm" aria-hidden="true" />
             آپلود فیش

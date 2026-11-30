@@ -29,7 +29,6 @@ interface StatusConfig {
 
 interface TeamStatusInfoProps {
   teamData: any;
-  formatPrice: (price: number) => string;
 }
 
 const statusConfig: Record<string, StatusConfig> = {
@@ -45,8 +44,8 @@ const statusConfig: Record<string, StatusConfig> = {
       "منتظر بمانید تا اعضای دعوت شده invitation را قبول کنند",
       "پس از تکمیل اعضا، روی دکمه 'ثبت نهایی تیم' کلیک کنید",
       USE_MOCKS
-        ? "پس از تایید مدیر، کاپیتان می‌تواند فیش نمونه را ثبت کند"
-        : "پس از ثبت نهایی، منتظر تایید از سمت ادمین‌ها باشید سپس هزینه ثبت‌نام را پرداخت و فیش را آپلود کنید",
+        ? "پس از تأیید مدیر، هر عضو تأییدشده می‌تواند فیش نمونه را ثبت کند"
+        : "پس از تأیید مدیران، کاپیتان مبلغ تیم را واریز می‌کند و هر عضو تأییدشده می‌تواند فیش را بارگذاری کند",
     ],
     note: "💡 توجه: تا زمانی که تیم در حالت پیش‌نویس است، امکان ویرایش اطلاعات تیم وجود دارد. پس از ثبت نهایی، ویرایش امکان‌پذیر نخواهد بود.",
   },
@@ -61,8 +60,8 @@ const statusConfig: Record<string, StatusConfig> = {
       "تیم شما برای بررسی به ادمین‌ها ارسال شده است",
       "لطفاً منتظر تایید نهایی از سوی ادمین‌ها باشید",
       USE_MOCKS
-        ? "پس از تایید مدیر، کاپیتان می‌تواند فیش نمونه را ثبت کند"
-        : "پس از تایید ادمین‌ها، می‌توانید هزینه ثبت‌نام را پرداخت کنید",
+        ? "پس از تأیید مدیر، هر عضو تأییدشده می‌تواند فیش نمونه را ثبت کند"
+        : "پس از تأیید مدیران، کاپیتان می‌تواند مبلغ تیم را واریز کند",
     ],
     note: "⏳ زمان بررسی معمولاً ۲۴ تا ۴۸ ساعت طول می‌کشد",
   },
@@ -74,10 +73,10 @@ const statusConfig: Record<string, StatusConfig> = {
     description:
       "تیم شما توسط ادمین‌ها تایید شده است. لطفاً برای تکمیل ثبت‌نام:",
     steps: USE_MOCKS ? [
-      "کاپیتان تیم یک فیش نمونه برای بررسی مدیر ثبت می‌کند",
+      "هر عضو تأییدشده می‌تواند یک فیش نمونه برای بررسی مدیر ثبت کند",
     ] : [
-      "هزینه ثبت‌نام را به شماره کارت مشخص شده واریز کنید",
-      "پس از واریز، فیش پرداختی را در سیستم آپلود کنید",
+      "کاپیتان مبلغ کل تیم را به شماره کارت درج‌شده واریز می‌کند",
+      "هر عضو تأییدشده تیم می‌تواند فیش پرداخت را بارگذاری کند",
       "پس از آپلود فیش، وضعیت شما به 'در انتظار تایید فیش' تغییر خواهد کرد",
     ],
     note: "",
@@ -121,17 +120,14 @@ const statusConfig: Record<string, StatusConfig> = {
   },
 };
 
-const TeamStatusInfo = ({ teamData, formatPrice }: TeamStatusInfoProps) => {
+const TeamStatusInfo = ({ teamData }: TeamStatusInfoProps) => {
   if (!teamData) return null;
 
   const config = Object.hasOwn(statusConfig, teamData.status)
     ? statusConfig[teamData.status]
     : statusConfig.draft;
   const Icon = config.icon;
-  const note =
-    !USE_MOCKS && teamData.status === "waiting_for_payment"
-      ? `💰 مبلغ قابل پرداخت: ${formatPrice(660000)}`
-      : config.note;
+  const note = config.note;
 
   return (
     <section className="card stack" aria-labelledby="team-status-title">

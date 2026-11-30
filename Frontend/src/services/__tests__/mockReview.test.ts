@@ -101,12 +101,11 @@ it("rejects a team submission and a separate uploaded receipt by their own IDs",
   expect(await teams.getTeamForDashboardService()).toMatchObject({ status: "rejected" });
 });
 
-it("limits uploads to the payment-ready captain and validates the file before saving", async () => {
+it("limits uploads to confirmed members of payment-ready teams and validates the file", async () => {
   await signIn("submitted");
   await expect(teams.uploadReceiptService("7", upload(sample()))).rejects.toMatchObject(error(409));
-  await signIn("payment-a");
   await expect(teams.uploadReceiptService("9", upload(sample()))).rejects.toMatchObject(error(403));
-  await signIn("payment");
+  await signIn("payment-a");
   for (const file of [undefined, "text", new File([], "empty.png"), new File(["bad"], "bad.txt"),
     new File([new Uint8Array(5 * 1024 * 1024 + 1)], "big.jpg")]) {
     await expect(teams.uploadReceiptService("9", upload(file))).rejects.toMatchObject(error(400));
