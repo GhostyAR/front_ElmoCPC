@@ -3,6 +3,7 @@ import TeamHeader from "./TeamHeader.tsx";
 import TeamStatusCard from "./TeamStatusCard.tsx";
 import TeamMembers from "./TeamMembers.tsx";
 import InvitesList from "./InvitesList.tsx";
+import type { DashboardPayment } from "../Common/PaymentBreakdown";
 import LoadingSpinner from "../Common/LoadingSpinner.tsx";
 
 interface TeamSectionProps {
@@ -14,14 +15,11 @@ interface TeamSectionProps {
   onDeleteTeam: () => void;
   onSubmitTeam: () => void;
   onUploadReceipt: () => void;
+  canUploadReceipt: boolean;
   onCancelInvite: (inviteToken: string, inviteid: string) => Promise<boolean>;
   onCreateTeam: () => void;
   onInviteMember: () => void;
-  paymentInfo: {
-    ticketPrice: number;
-    cardNumber: string;
-    bankName: string;
-  };
+  paymentInfo: DashboardPayment;
 }
 
 const TeamSection = ({
@@ -33,6 +31,7 @@ const TeamSection = ({
   onDeleteTeam,
   onSubmitTeam,
   onUploadReceipt,
+  canUploadReceipt,
   onCancelInvite,
   onCreateTeam,
   onInviteMember,
@@ -88,10 +87,6 @@ const TeamSection = ({
     );
   }
 
-  const formatPrice = (price: number) => {
-    return new Intl.NumberFormat("fa-IR").format(price) + " هزار تومان برای کل تیم";
-  };
-
   return (
     <div className="space-y-6">
       <TeamHeader
@@ -99,6 +94,7 @@ const TeamSection = ({
         isCaptain={isCaptain}
         onInviteMember={onInviteMember}
         onUploadReceipt={onUploadReceipt}
+        canUploadReceipt={canUploadReceipt}
         onDeleteTeam={onDeleteTeam}
         onSubmitTeam={onSubmitTeam}
         invites={invites}
@@ -106,8 +102,7 @@ const TeamSection = ({
 
       <TeamStatusCard
         teamData={teamData}
-        formatPrice={formatPrice}
-        paymentInfo={paymentInfo}
+        paymentInfo={canUploadReceipt ? paymentInfo : undefined}
       />
 
       {invites?.length > 0 && isCaptain && (

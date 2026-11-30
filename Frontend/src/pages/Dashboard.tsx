@@ -16,11 +16,11 @@ import SettingsSection from "@/components/Dashboard/SettingsSection";
 import NotificationsList from "@/components/Dashboard/OverviewSection/NotificationsList";
 import { dashboardTabs, type DashboardTabId } from "@/components/Dashboard/dashboardTabs";
 import { clearSession } from "@/services/authSession";
+import { getTeamPayment } from "@/utils/teamPayment";
 
-const paymentInfo = {
-  ticketPrice: 660000,
-  cardNumber: "6104-3387-4761-8581",
-  bankName: "بانک ملت مهدی تقی دولابی",
+const bankInfo = {
+  cardNumber: "6104331215648305",
+  bankName: "بانک ملت عرفان یوسفی آبادی",
 };
 
 function Dashboard() {
@@ -41,6 +41,7 @@ function Dashboard() {
     handleSubmitTeam,
     handleDeleteTeam,
     handleUploadReceipt,
+    canUploadReceipt,
     handleCancelInvite,
     handleStartSubmitProcess,
     fetchTeamData,
@@ -106,10 +107,10 @@ function Dashboard() {
           <OverviewSection
             userData={userData}
             teamData={teamData}
-            isCaptain={isCaptain}
             daysLeft={daysLeft}
             notifications={notifications}
-            onUploadReceipt={() => setShowUploadModal(true)}
+            onUploadReceipt={() => canUploadReceipt && setShowUploadModal(true)}
+            canUploadReceipt={canUploadReceipt}
             paymentInfo={paymentInfo}
           />
         );
@@ -123,7 +124,8 @@ function Dashboard() {
             onRefresh={fetchTeamData}
             onDeleteTeam={() => setShowDeleteModal(true)}
             onSubmitTeam={() => setShowSubmitModal(handleStartSubmitProcess())}
-            onUploadReceipt={() => setShowUploadModal(true)}
+            onUploadReceipt={() => canUploadReceipt && setShowUploadModal(true)}
+            canUploadReceipt={canUploadReceipt}
             onCancelInvite={handleCancelInvite}
             onCreateTeam={() => navigate("/buildteam")}
             onInviteMember={() => navigate(`/invitemember?teamId=${encodeURIComponent(teamData?.id ?? "")}`)}
@@ -140,6 +142,8 @@ function Dashboard() {
     return null;
   };
 
+  const payment = getTeamPayment(teamData?.members, teamData?.wants_clothing);
+  const paymentInfo = { ...payment, ...bankInfo };
   const activeContent = renderActiveTab();
 
   return (
@@ -200,7 +204,7 @@ function Dashboard() {
       />
 
       <UploadReceiptModal
-        isOpen={showUploadModal}
+        isOpen={showUploadModal && canUploadReceipt}
         onClose={() => setShowUploadModal(false)}
         onUpload={handleUploadReceipt}
         paymentInfo={paymentInfo}

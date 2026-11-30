@@ -2,18 +2,13 @@
 import { useState, useCallback } from "react";
 import { Upload, Receipt } from "lucide-react";
 import BaseModal from "./BaseModal.tsx";
-import { USE_MOCKS } from "@/services/mock/flags";
-import MockPaymentInstructions from "../Common/MockPaymentInstructions";
+import PaymentBreakdown, { type DashboardPayment } from "../Common/PaymentBreakdown";
 
 interface UploadReceiptModalProps {
   isOpen: boolean;
   onClose: () => void;
   onUpload: (file: File) => Promise<boolean>;
-  paymentInfo: {
-    ticketPrice: number;
-    cardNumber: string;
-    bankName: string;
-  };
+  paymentInfo: DashboardPayment;
 }
 
 const UploadReceiptModal = ({
@@ -25,12 +20,6 @@ const UploadReceiptModal = ({
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [isDragging, setIsDragging] = useState(false);
   const [uploading, setUploading] = useState(false);
-
-  const formatPrice = (price: number) => {
-    return (
-      new Intl.NumberFormat("fa-IR").format(price) + " هزار تومان برای کل تیم"
-    );
-  };
 
   const handleFileSelect = useCallback((file: File | null) => {
     if (!file) return;
@@ -100,23 +89,7 @@ const UploadReceiptModal = ({
         </>
       }
     >
-      {USE_MOCKS ? <MockPaymentInstructions /> : (
-        <div className="payment-grid">
-          <div className="payment-cell">
-            <p className="payment-label">مبلغ قابل پرداخت</p>
-            <p className="payment-amount">
-              {formatPrice(paymentInfo.ticketPrice)}
-            </p>
-          </div>
-          <div className="payment-cell">
-            <p className="payment-label">شماره کارت</p>
-            <p className="payment-number" dir="ltr">
-              {paymentInfo.cardNumber}
-            </p>
-            <p className="payment-bank">{paymentInfo.bankName}</p>
-          </div>
-        </div>
-      )}
+      <PaymentBreakdown payment={paymentInfo} />
 
       <div
         onDragEnter={(event) => {

@@ -1,3 +1,4 @@
+import { getTeamPayment } from "@/utils/teamPayment";
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { useState } from "react";
 import { MemoryRouter } from "react-router-dom";
@@ -64,7 +65,7 @@ describe("UploadReceiptModal design classes", () => {
         onClose={vi.fn()}
         onUpload={async () => true}
         paymentInfo={{
-          ticketPrice: 660000,
+          ...getTeamPayment([{}, {}]),
           cardNumber: "6104-3387-4761-8581",
           bankName: "بانک ملت",
         }}
@@ -89,7 +90,7 @@ describe("UploadReceiptModal design classes", () => {
             isOpen={open}
             onClose={() => setOpen(false)}
             onUpload={onUpload}
-            paymentInfo={{ ticketPrice: 660000, cardNumber: "6104", bankName: "بانک ملت" }}
+            paymentInfo={{ ...getTeamPayment([{}, {}]), cardNumber: "6104", bankName: "بانک ملت" }}
           />
         </>
       );

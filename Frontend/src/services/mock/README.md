@@ -113,17 +113,17 @@ is still pending, and it must have exactly three members.
 
 ## Synthetic receipt workflow
 
-The browser UI exposes payment actions only to the captain when the team is in
-`waiting_for_payment`. In mock mode the payment panel explains that the upload
-is local and uses a demo payment label; it does not represent a real transfer.
+Any confirmed team member can upload a receipt while the team is in
+`waiting_for_payment`. The mock payment panel shows the calculated breakdown
+and explains that the sample upload stays in the browser.
 
 To exercise the complete path:
 
 1. Submit a three-member team with no pending invites.
 2. Sign out, sign in as `admin@example.test`, open `/admin`, and approve the
    submitted team. Its status becomes `waiting_for_payment`.
-3. Switch back to the captain, reload `/dashboard`, and upload any valid JPG,
-   JPEG, PNG, or PDF no larger than 5 MiB.
+3. Sign in as a confirmed team member, reload `/dashboard`, and upload any
+   valid JPG, JPEG, PNG, or PDF no larger than 5 MiB.
 4. Switch to the admin again. The receipt is pending and can be opened from
    the linked team; approve it (optionally add notes) or reject it.
 5. Switch back to the captain and reload. The captain's status must match the

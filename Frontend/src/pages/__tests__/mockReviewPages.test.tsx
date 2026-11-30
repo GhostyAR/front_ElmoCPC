@@ -38,16 +38,21 @@ it("explains local sample uploads without a transfer on both payment tabs and in
   await signIn("payment");
   render(<MemoryRouter><Dashboard /></MemoryRouter>);
   const instructions = /واریز واقعی لازم نیست.*فایل نمونه.*همین مرورگر/;
+  const cardNumber = "6104331215648305";
   expect(await screen.findByText(instructions)).toBeInTheDocument();
   expect(screen.queryByText(/واریز کنید|پس از واریز/)).toBeNull();
+  expect(screen.queryByText(cardNumber)).not.toBeInTheDocument();
   fireEvent.click(screen.getByRole("tab", { name: "تیم من" }));
   expect(await screen.findByText(instructions)).toBeInTheDocument();
   expect(screen.queryByText(/واریز کنید|پس از واریز/)).toBeNull();
+  expect(screen.queryByText(cardNumber)).not.toBeInTheDocument();
   fireEvent.click(screen.getByRole("button", { name: "آپلود فیش" }));
-  expect(within(screen.getByRole("dialog")).getByText(instructions)).toBeInTheDocument();
+  const dialog = within(screen.getByRole("dialog"));
+  expect(dialog.getByText(instructions)).toBeInTheDocument();
+  expect(dialog.queryByText(cardNumber)).not.toBeInTheDocument();
 });
 
-it.each(["captain", "draft", "payment-a", "receipt", "accepted"])("hides upload on the overview for %s", async alias => {
+it.each(["captain", "draft", "receipt", "accepted"])("hides upload on the overview for %s", async alias => {
   await signIn(alias);
   render(<MemoryRouter><Dashboard /></MemoryRouter>);
   fireEvent.click(await screen.findByRole("tab", { name: "تیم من" }));

@@ -237,7 +237,8 @@ export async function uploadReceiptService(teamId: string, formData: FormData): 
   await delay();
   updateMockState(state => {
     const actor = requireMockUser(state);
-    const team = captainTeam(state, teamId, actor);
+    const team = findTeam(state, teamId);
+    if (!team.members.some(member => member.id === actor.id)) fail(403, "team", "forbidden", "فقط اعضای تاییدشده تیم مجاز هستند");
     if (team.status !== "waiting_for_payment") fail(409, "team", "payment_status", "تیم در انتظار پرداخت نیست");
     const file = formData.get("receipt");
     if (!(file instanceof File) || !file.size || file.size > 5 * 1024 * 1024 ||

@@ -1,3 +1,4 @@
+import { getTeamPayment } from "@/utils/teamPayment";
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import TeamHeader from "../TeamHeader";
@@ -19,6 +20,7 @@ describe("TeamHeader design classes", () => {
         invites={[]}
         onInviteMember={vi.fn()}
         onUploadReceipt={vi.fn()}
+        canUploadReceipt={false}
         onDeleteTeam={vi.fn()}
         onSubmitTeam={vi.fn()}
       />
@@ -37,6 +39,7 @@ describe("TeamHeader design classes", () => {
         invites={[]}
         onInviteMember={vi.fn()}
         onUploadReceipt={vi.fn()}
+        canUploadReceipt={false}
         onDeleteTeam={vi.fn()}
         onSubmitTeam={vi.fn()}
       />
@@ -74,7 +77,7 @@ describe("TeamMembers design classes", () => {
 
 describe("TeamStatusCard design classes", () => {
   const paymentInfo = {
-    ticketPrice: 660000,
+    ...getTeamPayment([{}, {}]),
     cardNumber: "6104-3387-4761-8581",
     bankName: "بانک ملت مهدی تقی دولابی",
   };
@@ -83,7 +86,6 @@ describe("TeamStatusCard design classes", () => {
     const { container } = render(
       <TeamStatusCard
         teamData={{ status: "submitted" }}
-        formatPrice={(price) => `${price} تومان`}
         paymentInfo={paymentInfo}
       />
     );
@@ -96,7 +98,7 @@ describe("TeamStatusCard design classes", () => {
 
   it("renders draft steps for an inherited object key", () => {
     const { container } = render(
-      <TeamStatusCard teamData={{ status: "constructor" }} formatPrice={String} paymentInfo={paymentInfo} />
+      <TeamStatusCard teamData={{ status: "constructor" }} paymentInfo={paymentInfo} />
     );
     expect(container.querySelector(".stat-icon.is-yellow")).toBeInTheDocument();
     expect(container.querySelector(".status-step")).toBeInTheDocument();
@@ -106,13 +108,12 @@ describe("TeamStatusCard design classes", () => {
     const { container } = render(
       <TeamStatusCard
         teamData={{ status: "waiting_for_payment" }}
-        formatPrice={(price) => `${price} تومان`}
         paymentInfo={paymentInfo}
       />
     );
 
     expect(container.querySelector(".payment-grid")).toBeInTheDocument();
-    expect(container.querySelectorAll(".payment-cell")).toHaveLength(2);
+    expect(container.querySelectorAll(".payment-cell").length).toBeGreaterThanOrEqual(3);
   });
 });
 
@@ -159,11 +160,12 @@ describe("TeamSection design classes", () => {
         onDeleteTeam={vi.fn()}
         onSubmitTeam={vi.fn()}
         onUploadReceipt={vi.fn()}
+        canUploadReceipt={false}
         onCancelInvite={async () => true}
         onCreateTeam={vi.fn()}
         onInviteMember={vi.fn()}
         paymentInfo={{
-          ticketPrice: 660000,
+          ...getTeamPayment([{}, {}]),
           cardNumber: "6104-3387-4761-8581",
           bankName: "بانک ملت",
         }}

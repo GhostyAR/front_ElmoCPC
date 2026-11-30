@@ -31,6 +31,11 @@ export const useDashboard = (authUser: any) => {
   const [isCaptain, setIsCaptain] = useState(false);
   const [daysLeft, setDaysLeft] = useState(0);
   const [notifications, setNotifications] = useState<any[]>([]);
+  const userId = authUser?.id;
+  const canUploadReceipt =
+    userId != null &&
+    teamData?.status === "waiting_for_payment" &&
+    teamData.members.some((member) => String(member.userId ?? member.id) === String(userId));
 
   // Fetch team data
   const fetchTeamData = useCallback(async () => {
@@ -185,7 +190,7 @@ export const useDashboard = (authUser: any) => {
 
   // Handle upload receipt
   const handleUploadReceipt = async (file: File) => {
-    if (!teamData) return false;
+    if (!teamData || !canUploadReceipt) return false;
 
     try {
       const formData = new FormData();
@@ -240,6 +245,7 @@ export const useDashboard = (authUser: any) => {
     handleDeleteTeam,
     handleSubmitTeam,
     handleUploadReceipt,
+    canUploadReceipt,
     handleCancelInvite,
     handleStartSubmitProcess,
   };

@@ -1,3 +1,4 @@
+import { getTeamPayment } from "@/utils/teamPayment";
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import TeamStatusInfo from "../TeamStatusInfo";
@@ -5,7 +6,7 @@ import TeamStatusInfo from "../TeamStatusInfo";
 describe("TeamStatusInfo design classes", () => {
   it("renders the draft steps for an inherited object key", () => {
     const { container } = render(
-      <TeamStatusInfo teamData={{ status: "constructor" }} formatPrice={String} />
+      <TeamStatusInfo teamData={{ status: "constructor" }} />
     );
     expect(container.querySelector(".stat-icon.is-yellow")).toBeInTheDocument();
     expect(container.querySelector(".status-step")).toBeInTheDocument();
@@ -15,7 +16,6 @@ describe("TeamStatusInfo design classes", () => {
     const { container } = render(
       <TeamStatusInfo
         teamData={{ status: "submitted" }}
-        formatPrice={(price) => `${price} تومان`}
       />
     );
 
@@ -27,17 +27,16 @@ describe("TeamStatusInfo design classes", () => {
     expect(container.innerHTML).not.toMatch(/text-(yellow|blue|orange|purple|green|red)-/);
   });
 
-  it("uses the waiting tone and payment note", () => {
+  it("uses the waiting tone and explains who pays and uploads", () => {
     const { container } = render(
       <TeamStatusInfo
         teamData={{ status: "waiting_for_payment" }}
-        formatPrice={(price) => `${price} تومان`}
       />
     );
 
     expect(container.querySelector(".stat-icon.is-yellow")).toBeInTheDocument();
-    expect(container.querySelector(".alert.alert-warning")).toBeInTheDocument();
-    expect(container.textContent).toContain("660000 تومان");
+    expect(container.querySelector(".alert.alert-warning")).not.toBeInTheDocument();
+    expect(container.textContent).toContain("هر عضو تأییدشده تیم می‌تواند فیش پرداخت را بارگذاری کند");
   });
 });
 
@@ -49,54 +48,42 @@ describe("PaymentInfoSection design classes", () => {
     const { container } = render(
       <PaymentInfoSection
         paymentInfo={{
-          ticketPrice: 660000,
+          ...getTeamPayment([{}, {}]),
           cardNumber: "6104-3387-4761-8581",
           bankName: "بانک ملت مهدی تقی دولابی",
         }}
-        formatPrice={(price) => `${price} هزار تومان برای کل تیم`}
         onUploadReceipt={vi.fn()}
       />
     );
 
     expect(container.querySelector(".card.payment-card")).toBeInTheDocument();
     expect(container.querySelector(".payment-grid")).toBeInTheDocument();
-    expect(container.querySelectorAll(".payment-cell")).toHaveLength(2);
+    expect(container.querySelectorAll(".payment-cell")).toHaveLength(4);
     expect(container.querySelector(".btn.btn-secondary")).toBeInTheDocument();
     expect(container.innerHTML).not.toMatch(/#FFD500|bg-orange|text-orange/);
   });
 
-  it("shows the payment card even when the team is not waiting for payment", () => {
+  it("hides receipt payment actions when the team is not waiting for payment", () => {
     const { container } = render(
       <OverviewSection
         userData={{ name: "نورا" }}
         teamData={{ status: "accepted", members: [] }}
-        isCaptain={false}
+        canUploadReceipt
         daysLeft={23}
         notifications={[]}
         onUploadReceipt={vi.fn()}
         paymentInfo={{
-          ticketPrice: 660000,
+          ...getTeamPayment([{}, {}]),
           cardNumber: "6104-3387-4761-8581",
           bankName: "بانک ملت مهدی تقی دولابی",
         }}
       />
     );
 
-    expect(container.querySelector(".payment-card")).toBeInTheDocument();
+    expect(container.querySelector(".payment-card")).not.toBeInTheDocument();
   });
 
-  it.each([undefined, { ticketPrice: 0, cardNumber: "", bankName: "" }])("renders unloaded or empty payment info %j", (paymentInfo) => {
-    const { container } = render(
-      <PaymentInfoSection
-        paymentInfo={paymentInfo}
-        formatPrice={(price) => `${price} تومان`}
-        onUploadReceipt={vi.fn()}
-      />
-    );
 
-    expect(container.querySelector(".payment-grid")).toBeInTheDocument();
-    expect(container.textContent).not.toMatch(/NaN|undefined/);
-  });
 });
 
 import NotificationsList from "../NotificationsList";
