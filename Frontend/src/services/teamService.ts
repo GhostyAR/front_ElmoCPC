@@ -12,6 +12,7 @@ import type {
   InviteEligibilityResponse,
 } from "@/types/teamTypes";
 
+import { isAxiosError } from "axios";
 import { getData, postData, putData, deleteData, postImageData } from "./services";
 import { USE_MOCKS } from "./mock/flags";
 import type { AuthUserWithTokens } from "@/types/authTypes";
@@ -209,11 +210,29 @@ export const lookupInviteRecipientService = async (
 ): Promise<InviteEligibilityResponse> => {
   const normalizedEmail = email.trim();
   if (USE_MOCKS) return mockTeam.lookupInviteRecipientService(teamId, normalizedEmail);
+  const alreadyInTeam = { eligible: false, reason: "already_in_team" } as const;
   const response = await postData({
     endPoint: `/v1/user/teams/${teamId}/invitations/check-recipient`,
     data: { email: normalizedEmail },
+  }).catch((error: unknown) => {
+    if (isAxiosError(error) && error.response?.data?.messages?.email?.already_in_team !== undefined) {
+      return alreadyInTeam;
+    }
+    throw error;
   });
   const data = response?.data ?? response;
+  if (data?.reason === "already_in_team" || data?.code === "already_in_team") {
+    return alreadyInTeam;
+  }
+
+  // Older lookup responses only report whether the email is verified.
+  const team = await getTeamService().catch(() => null);
+  const address = normalizedEmail.toLowerCase();
+  if (team && String(team.id) === teamId && team.members?.some(
+    (member) => member.email?.trim().toLowerCase() === address
+  )) {
+    return alreadyInTeam;
+  }
   return { eligible: data?.eligible === true };
 };
 

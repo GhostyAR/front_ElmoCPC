@@ -1,13 +1,15 @@
 import { useField } from "formik";
+import { RotateCw } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { lookupInviteRecipientService } from "@/services/teamService";
 
-export type InviteLookupStatus = "idle" | "loading" | "eligible" | "missing" | "error";
+export type InviteLookupStatus = "idle" | "loading" | "eligible" | "missing" | "already_member" | "error";
 
 const statusText: Record<Exclude<InviteLookupStatus, "idle">, string> = {
   loading: "در حال بررسی حساب...",
   eligible: "این ایمیل برای یک حساب تأییدشده ثبت شده است.",
   missing: "حساب تأییدشده‌ای با این ایمیل پیدا نشد.",
+  already_member: "این کاربر از قبل عضو تیم است.",
   error: "بررسی ایمیل انجام نشد. دوباره تلاش کنید.",
 };
 
@@ -51,7 +53,8 @@ export default function InviteEmailField({ id, teamId, onEligibilityChange, disa
     try {
       const result = await lookupInviteRecipientService(String(teamId), email);
       if (request !== requestRef.current) return;
-      updateStatus(result.eligible ? "eligible" : "missing", email);
+      const status = result.reason === "already_in_team" ? "already_member" : result.eligible ? "eligible" : "missing";
+      updateStatus(status, email);
     } catch {
       if (request !== requestRef.current) return;
       updateStatus("error", email);
@@ -95,23 +98,27 @@ export default function InviteEmailField({ id, teamId, onEligibilityChange, disa
       </div>
       {error && <p id={`${id}-error`} className="field-error" role="alert">{error}</p>}
       {lookupStatus !== "idle" && (
-        <p
-          id={`${id}-lookup-status`}
-          className={lookupStatus === "eligible" ? "field-success" : lookupStatus === "error" ? "field-error" : "field-help"}
-          role={lookupStatus === "error" ? "alert" : "status"}
-          aria-live="polite"
-        >
-          {statusText[lookupStatus]}
+        <div className="invite-email-feedback">
+          <p
+            id={`${id}-lookup-status`}
+            className={lookupStatus === "eligible" ? "field-success" : lookupStatus === "loading" ? "field-help" : "field-error"}
+            role="status"
+          >
+            {statusText[lookupStatus]}
+          </p>
           {(lookupStatus === "error" || lookupStatus === "missing") && (
             <button
               type="button"
-              className="btn btn-ghost btn-sm"
+              className="btn btn-ghost invite-email-retry"
+              aria-label="تلاش دوباره"
+              title="تلاش دوباره"
+              disabled={disabled}
               onClick={() => void lookup(field.value ?? "")}
             >
-              تلاش دوباره
+              <RotateCw className="icon-sm" aria-hidden="true" />
             </button>
           )}
-        </p>
+        </div>
       )}
     </div>
   );

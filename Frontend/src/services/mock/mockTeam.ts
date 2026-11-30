@@ -147,8 +147,12 @@ export async function lookupInviteRecipientService(
 ): Promise<InviteEligibilityResponse> {
   await delay();
   const state = readMockState();
-  editableTeam(state, id);
-  const user = state.users.find(item => normalized(item.email) === normalized(email));
+  const team = editableTeam(state, id);
+  const address = normalized(email);
+  if (team.members.some(member => normalized(member.email) === address)) {
+    return { eligible: false, reason: "already_in_team" };
+  }
+  const user = state.users.find(item => normalized(item.email) === address);
   return { eligible: Boolean(user?.email_verified) };
 }
 

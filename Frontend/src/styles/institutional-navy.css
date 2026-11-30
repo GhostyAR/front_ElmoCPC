@@ -741,6 +741,21 @@ hr,
 .field-help { color: var(--muted-foreground); }
 .field-success { color: var(--status-accepted); }
 
+.invite-email-feedback {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-top: 0.45rem;
+}
+
+.invite-email-feedback > p { margin: 0; }
+
+.btn.invite-email-retry {
+  flex: none;
+  inline-size: 44px;
+  padding-inline: 0;
+}
+
 .check-row {
   display: flex;
   align-items: flex-start;
