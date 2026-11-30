@@ -1659,6 +1659,13 @@ hr,
   object-fit: contain;
 }
 
+/* Dotin brand guide: min 75px wide (digital), clear space = 1 sign width */
+.footer-logo.footer-logo--dotin {
+  height: auto;
+  width: 96px;
+  margin-inline: var(--space-4);
+}
+
 .footer-copy {
   display: flex;
   flex-direction: column;
