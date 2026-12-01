@@ -36,7 +36,7 @@ const CTASection = ({
               <span className="cta-stat-label">دانشجو</span>
             </div>
             <div className="cta-stat">
-              <span className="cta-stat-value is-cyan">۳۰M+</span>
+              <span className="cta-stat-value is-cyan">۵۱M</span>
               <span className="cta-stat-label">تومان جایزه</span>
             </div>
             <div className="cta-stat">
