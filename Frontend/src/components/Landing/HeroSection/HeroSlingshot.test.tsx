@@ -349,187 +349,26 @@ describe("HeroSlingshot", () => {
     expect(launchY + halfSize).toBeCloseTo(y);
   });
 
-  it("ignores a touch swipe outside the marked area and exposes no launch button", () => {
-    const { container, queryByRole } = renderHero();
-    activateHero();
-    const hero = container.querySelector(".hero")!;
-    sendTouch(hero, "pointerdown", 300, 300, 1);
-    sendTouch(hero, "pointermove", 300, 420, 1);
-    sendTouch(hero, "pointerup", 300, 420, 1);
-    frame(-2000);
-    expect(container.querySelector(".hero-aim-bird")).toBeNull();
-    expect(activeFlight(container)).toBeNull();
-
-    expect(queryByRole("button", { name: "پرتاب پرنده" })).toBeNull();
-  });
-
-  it("does not launch from a single finger in the marked area", () => {
-    const { container } = renderHero();
-    activateHero();
-    const zone = container.querySelector(".hero-touch-launch-zone");
-    expect(zone).toBeInTheDocument();
-    if (!zone) return;
-
-    sendTouch(zone, "pointerdown", 300, 300, 1);
-    sendTouch(zone, "pointermove", 200, 200, 1);
-    frame(-2000);
-    expect(container.querySelector(".hero-aim-bird")).toBeNull();
-    sendTouch(zone, "pointerup", 200, 200, 1);
-    expect(activeFlight(container)).toBeNull();
-  });
-
-  it("requires two touch contacts that both start in the marked area", () => {
-    const { container } = renderHero();
-    activateHero();
-    const zone = container.querySelector(".hero-touch-launch-zone");
-    expect(zone).toBeInTheDocument();
-    if (!zone) return;
-    const heroInner = container.querySelector(".hero-inner")!;
-
-    sendTouch(zone, "pointerdown", 300, 300, 1);
-    sendTouch(heroInner, "pointerdown", 500, 300, 2);
-    sendTouch(zone, "pointermove", 200, 200, 1);
-    frame(-2000);
-    expect(container.querySelector(".hero-aim-bird")).toBeNull();
-
-    sendTouch(zone, "pointerup", 200, 200, 1);
-    sendTouch(heroInner, "pointerup", 500, 300, 2);
-    expect(activeFlight(container)).toBeNull();
-  });
-
-  it("uses the first finger's latest position when the second finger joins", () => {
-    const { container } = renderHero();
-    activateHero();
-    const zone = container.querySelector(".hero-touch-launch-zone");
-    expect(zone).toBeInTheDocument();
-    if (!zone) return;
-
-    sendTouch(zone, "pointerdown", 300, 300, 1);
-    sendTouch(zone, "pointermove", 200, 200, 1);
-    sendTouch(zone, "pointerdown", 500, 300, 2);
-    frame(-2000);
-
-    expect(container.querySelector(".hero-aim-bird")).toHaveStyle({ translate: "350px 250px" });
-    expect(container.querySelector(".hero-preview-dot")).toBeNull();
-
-    sendTouch(zone, "pointermove", 180, 180, 1);
-    sendTouch(zone, "pointermove", 480, 280, 2);
-    frame(-2000);
-    expect(container.querySelector(".hero-preview-dot")).toBeInTheDocument();
-    sendTouch(zone, "pointerup", 480, 280, 2);
-    frame(-1925);
-    expect(activeFlight(container)).toBeInTheDocument();
-    sendTouch(zone, "pointerup", 180, 180, 1);
-  });
-
-  it("does not launch when the two-finger midpoint stays under the minimum pull", () => {
-    const { container } = renderHero();
-    activateHero();
-    const zone = container.querySelector(".hero-touch-launch-zone");
-    expect(zone).toBeInTheDocument();
-    if (!zone) return;
-
-    sendTouch(zone, "pointerdown", 300, 300, 1);
-    sendTouch(zone, "pointerdown", 500, 300, 2);
-    sendTouch(zone, "pointermove", 304, 302, 1);
-    sendTouch(zone, "pointermove", 504, 302, 2);
-    frame(-2000);
-    expect(container.querySelector(".hero-preview-dot")).toBeNull();
-
-    sendTouch(zone, "pointerup", 504, 302, 2);
-    sendTouch(zone, "pointerup", 304, 302, 1);
-    frame(-1900);
-    expect(activeFlight(container)).toBeNull();
-  });
-
-  it("keeps a mouse aim when an ordinary hero touch is cancelled", () => {
+  it("does not expose or respond to touch-based manual launches", () => {
     const { container } = renderHero();
     activateHero();
     const hero = container.querySelector(".hero")!;
+    const launchZone = container.querySelector(".hero-touch-launch-zone");
+    const target = launchZone ?? hero;
 
-    sendTouch(hero, "pointerdown", 300, 300, 1);
-    sendPointer(hero, "pointerdown", 600, 300, "mouse", 10);
-    sendPointer(hero, "pointermove", 500, 350, "mouse", 10);
-    sendTouch(hero, "pointercancel", 300, 300, 1);
-    frame(-2000);
-    expect(container.querySelector(".hero-aim-bird")).toHaveStyle({ translate: "500px 350px" });
-
-    sendPointer(hero, "pointerup", 500, 350, "mouse", 10);
-    frame(-1925);
-    expect(container.querySelectorAll(".hero-flight")).toHaveLength(1);
-  });
-
-  it.each([1, 2])("aims from the second-down midpoint and launches once when finger %i lifts", (releasedPointer) => {
-    const { container } = renderHero();
-    activateHero();
-    const zone = container.querySelector(".hero-touch-launch-zone");
-    expect(zone).toBeInTheDocument();
-    if (!zone) return;
-
-    sendTouch(zone, "pointerdown", 300, 300, 1);
-    sendTouch(zone, "pointerdown", 500, 300, 2);
-    sendTouch(zone, "pointermove", 250, 250, 1);
-    sendTouch(zone, "pointermove", 450, 250, 2);
+    sendTouch(target, "pointerdown", 300, 300, 1);
+    sendTouch(target, "pointerdown", 500, 300, 2);
+    sendTouch(target, "pointermove", 200, 200, 1);
+    sendTouch(target, "pointermove", 400, 200, 2);
     frame(-2000);
 
-    expect(container.querySelector(".hero-aim-bird")).toHaveStyle({ translate: "350px 250px" });
-
-    sendTouch(zone, "pointerup", releasedPointer === 1 ? 250 : 450, 250, releasedPointer);
+    expect(container.querySelector(".hero-aim-bird")).toBeNull();
+    sendTouch(target, "pointerup", 200, 200, 1);
+    sendTouch(target, "pointerup", 400, 200, 2);
     frame(-1925);
-    expect(container.querySelectorAll(".hero-flight")).toHaveLength(1);
-    expect(container.querySelector(".hero-preview-dot")).toBeNull();
-
-    const heldPointer = releasedPointer === 1 ? 2 : 1;
-    sendTouch(zone, "pointerdown", 550, 400, 3);
-    sendTouch(zone, "pointermove", 350, 250, heldPointer);
-    sendTouch(zone, "pointermove", 350, 250, 3);
-    sendTouch(zone, "pointerup", 350, 250, heldPointer);
-    sendTouch(zone, "pointerup", 350, 250, 3);
-    frame(-1900);
-
-    expect(container.querySelectorAll(".hero-flight")).toHaveLength(1);
+    expect(activeFlight(container)).toBeNull();
+    expect(container.querySelector(".hero-touch-launch-zone")).toBeNull();
   });
-
-  it.each(["pointercancel", "lostpointercapture", "blur", "visibility"] as const)(
-    "cancels two-finger aiming on %s without launching",
-    (cancellation) => {
-      const { container } = renderHero();
-      activateHero();
-      const zone = container.querySelector(".hero-touch-launch-zone");
-      expect(zone).toBeInTheDocument();
-      if (!zone) return;
-      sendTouch(zone, "pointerdown", 300, 300, 1);
-      sendTouch(zone, "pointerdown", 500, 300, 2);
-      sendTouch(zone, "pointermove", 250, 250, 1);
-      sendTouch(zone, "pointermove", 450, 250, 2);
-      frame(-2000);
-      expect(container.querySelector(".hero-aim-bird")).toBeInTheDocument();
-
-      if (cancellation === "pointercancel") sendTouch(zone, cancellation, 250, 250, 1);
-      else if (cancellation === "lostpointercapture") sendTouch(zone, cancellation, 250, 250, 1);
-      else if (cancellation === "blur") fireEvent.blur(window);
-      else setVisibility("hidden");
-
-      expect(container.querySelector(".hero-aim-bird")).toBeNull();
-      sendTouch(zone, "pointerup", 250, 250, 1);
-      sendTouch(zone, "pointerup", 450, 250, 2);
-      frame(-1900);
-      expect(activeFlight(container)).toBeNull();
-
-      if (cancellation === "visibility") setVisibility("visible");
-      sendTouch(zone, "pointerdown", 300, 300, 3);
-      sendTouch(zone, "pointerdown", 500, 300, 4);
-      sendTouch(zone, "pointermove", 250, 250, 3);
-      sendTouch(zone, "pointermove", 450, 250, 4);
-      frame(-2000);
-      expect(container.querySelector(".hero-aim-bird")).toBeInTheDocument();
-      sendTouch(zone, "pointerup", 250, 250, 3);
-      frame(-1925);
-      expect(container.querySelectorAll(".hero-flight")).toHaveLength(1);
-      sendTouch(zone, "pointerup", 450, 250, 4);
-    },
-  );
-
   it("cancels aiming on Escape and leaves registration interactions alone", () => {
     const { container, getByRole } = renderHero();
     activateHero();

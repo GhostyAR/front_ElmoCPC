@@ -146,30 +146,6 @@
   z-index: 1;
 }
 
-.hero-touch-launch-zone {
-  display: none;
-}
-
-@media (any-pointer: coarse) and (prefers-reduced-motion: no-preference) {
-  .hero-touch-launch-zone {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: min(18rem, 86vw);
-    min-height: 3.75rem;
-    padding: .6rem 1rem;
-    border: 1px dashed rgb(207 228 245 / 72%);
-    border-radius: 999px;
-    background: rgb(5 29 54 / 48%);
-    color: #dceaf7;
-    font-size: .875rem;
-    line-height: 1.5;
-    touch-action: none;
-    user-select: none;
-    -webkit-user-select: none;
-  }
-}
-
 .hero-slingshot .hero-flight {
   position: absolute;
   display: block;

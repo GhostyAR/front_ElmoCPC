@@ -45,15 +45,6 @@ interface Drag extends AimSource {
   pointerId: number;
 }
 
-interface TouchContact {
-  point: Point;
-  launchZone: HTMLElement | null;
-}
-
-interface TouchDrag extends AimSource {
-  pointerIds: [number, number];
-}
-
 interface Aim {
   position: Point;
   sprite: BirdSprite;
@@ -258,32 +249,6 @@ const HeroSlingshot = () => {
   const [flightViews, setFlightViews] = useState<FlightView[]>([]);
   const [trailDots, setTrailDots] = useState<TrailDot[]>([]);
   const [aim, setAim] = useState<Aim | null>(null);
-  const activeTouchPointerIdsRef = useRef(new Set<number>());
-  const touchSequenceInterruptedRef = useRef(false);
-
-  useEffect(() => {
-    const trackTouchStart = (event: PointerEvent) => {
-      const hero = layerRef.current?.parentElement;
-      if (event.pointerType === "touch" && event.target instanceof Node && hero?.contains(event.target)) {
-        activeTouchPointerIdsRef.current.add(event.pointerId);
-      }
-    };
-    const trackTouchEnd = (event: PointerEvent) => {
-      if (event.pointerType !== "touch") return;
-      if (activeTouchPointerIdsRef.current.delete(event.pointerId) && activeTouchPointerIdsRef.current.size === 0) {
-        touchSequenceInterruptedRef.current = false;
-      }
-    };
-
-    document.addEventListener("pointerdown", trackTouchStart);
-    document.addEventListener("pointerup", trackTouchEnd);
-    document.addEventListener("pointercancel", trackTouchEnd);
-    return () => {
-      document.removeEventListener("pointerdown", trackTouchStart);
-      document.removeEventListener("pointerup", trackTouchEnd);
-      document.removeEventListener("pointercancel", trackTouchEnd);
-    };
-  }, []);
 
   useEffect(() => {
     const layer = layerRef.current;
@@ -318,9 +283,6 @@ const HeroSlingshot = () => {
   useEffect(() => {
     const updateVisibility = () => {
       const visible = document.visibilityState === "visible";
-      if (!visible && activeTouchPointerIdsRef.current.size > 0) {
-        touchSequenceInterruptedRef.current = true;
-      }
       setIsTabVisible(visible);
     };
     document.addEventListener("visibilitychange", updateVisibility);
@@ -349,15 +311,12 @@ const HeroSlingshot = () => {
     let activeFlights: ActiveFlight[] = [];
     let dots: TrailDot[] = [];
     let drag: Drag | null = null;
-    let touchDrag: TouchDrag | null = null;
-    const touchContacts = new Map<number, TouchContact>();
-    let touchSequenceBlocked = touchSequenceInterruptedRef.current;
     let pendingAim: Point | null = null;
 
     const animate = (timestamp: number) => {
       if (disposed) return;
 
-      const activeDrag = drag ?? touchDrag;
+      const activeDrag = drag;
       if (activeDrag && pendingAim) {
         setAim(getAim(layer.getBoundingClientRect(), activeDrag, pendingAim));
         pendingAim = null;
@@ -433,164 +392,11 @@ const HeroSlingshot = () => {
     };
 
     const syncAimingClass = () => {
-      hero.classList.toggle("hero-is-aiming", Boolean(drag || touchDrag));
+      hero.classList.toggle("hero-is-aiming", Boolean(drag));
     };
-
-    const releaseTouchCaptures = (contacts: Iterable<[number, TouchContact]>) => {
-      for (const [pointerId, contact] of contacts) {
-        const launchZone = contact.launchZone;
-        if (!launchZone) continue;
-        if (launchZone.hasPointerCapture?.(pointerId)) launchZone.releasePointerCapture(pointerId);
-      }
-    };
-
-    const clearTouchAim = () => {
-      const contactsToRelease = [...touchContacts.entries()];
-      const hadTouchAim = touchDrag !== null;
-      touchDrag = null;
-      if (hadTouchAim && !drag) {
-        pendingAim = null;
-        setAim(null);
-      }
-      syncAimingClass();
-      releaseTouchCaptures(contactsToRelease);
-    };
-
-    const cancelTouchSequence = () => {
-      if (touchContacts.size > 0) {
-        touchSequenceBlocked = true;
-        touchSequenceInterruptedRef.current = true;
-      }
-      clearTouchAim();
-    };
-
-    const touchPoint = (event: PointerEvent): Point => ({ x: event.clientX, y: event.clientY });
-    const midpoint = (first: Point, second: Point): Point => ({
-      x: (first.x + second.x) / 2,
-      y: (first.y + second.y) / 2,
-    });
-
-    const startTouch = (event: PointerEvent) => {
-      if (event.pointerType !== "touch") return;
-
-      const target = event.target instanceof Element ? event.target : null;
-      if (!target || !hero.contains(target)) return;
-      const launchZone = target.closest(".hero-touch-launch-zone") as HTMLElement | null;
-      const contact: TouchContact = { point: touchPoint(event), launchZone };
-      touchContacts.set(event.pointerId, contact);
-
-      if (touchSequenceBlocked) return;
-      if (drag) {
-        touchSequenceBlocked = true;
-        return;
-      }
-      if (!launchZone) {
-        if ([...touchContacts.values()].some((candidate) => candidate.launchZone)) {
-          touchSequenceBlocked = true;
-          if (touchDrag) cancelTouchSequence();
-        }
-        return;
-      }
-
-      if (touchContacts.size === 1) {
-        launchZone.setPointerCapture?.(event.pointerId);
-        return;
-      }
-
-      if (touchContacts.size === 2) {
-        const [firstEntry, secondEntry] = [...touchContacts.entries()];
-        const [firstId, firstContact] = firstEntry;
-        const [secondId, secondContact] = secondEntry;
-        if (!firstContact.launchZone || !secondContact.launchZone) {
-          touchSequenceBlocked = true;
-          return;
-        }
-
-        const anchor = midpoint(firstContact.point, secondContact.point);
-        touchDrag = {
-          pointerIds: [firstId, secondId],
-          anchor,
-          sprite: randomBird(layer.getBoundingClientRect().width),
-        };
-        launchZone.setPointerCapture?.(event.pointerId);
-        syncAimingClass();
-        pendingAim = anchor;
-        scheduleFrame();
-        return;
-      }
-
-      if (touchContacts.size > 2) {
-        touchSequenceBlocked = true;
-        cancelTouchSequence();
-      }
-    };
-
-    const moveTouch = (event: PointerEvent) => {
-      if (event.pointerType !== "touch") return;
-      const contact = touchContacts.get(event.pointerId);
-      if (!contact) return;
-      contact.point = touchPoint(event);
-
-      const activeTouch = touchDrag;
-      if (!activeTouch || !activeTouch.pointerIds.includes(event.pointerId)) return;
-      const first = touchContacts.get(activeTouch.pointerIds[0]);
-      const second = touchContacts.get(activeTouch.pointerIds[1]);
-      if (!first || !second) return;
-      pendingAim = midpoint(first.point, second.point);
-      scheduleFrame();
-    };
-
-    const finishTouch = (event: PointerEvent, canceled = false) => {
-      if (event.pointerType !== "touch") return;
-      const contact = touchContacts.get(event.pointerId);
-      if (!contact) {
-        if (touchContacts.size === 0 && activeTouchPointerIdsRef.current.size === 0) {
-          touchSequenceBlocked = false;
-        }
-        return;
-      }
-      contact.point = touchPoint(event);
-
-      const activeTouch = touchDrag;
-      const isActivePointer = activeTouch?.pointerIds.includes(event.pointerId) ?? false;
-      if (canceled && isActivePointer) {
-        touchSequenceBlocked = true;
-        touchSequenceInterruptedRef.current = true;
-        clearTouchAim();
-      } else if (!canceled && isActivePointer && activeTouch) {
-        const first = touchContacts.get(activeTouch.pointerIds[0]);
-        const second = touchContacts.get(activeTouch.pointerIds[1]);
-        const plan = first && second
-          ? getAim(layer.getBoundingClientRect(), activeTouch, midpoint(first.point, second.point)).plan
-          : null;
-
-        touchSequenceBlocked = true;
-        clearTouchAim();
-        touchContacts.delete(event.pointerId);
-        if (plan) addFlight(plan, performance.now());
-        return;
-      }
-
-      touchContacts.delete(event.pointerId);
-      if (touchContacts.size === 0 && activeTouchPointerIdsRef.current.size === 0) {
-        touchSequenceBlocked = false;
-        touchSequenceInterruptedRef.current = false;
-      } else if (touchContacts.size > 0) {
-        touchSequenceBlocked = true;
-      }
-    };
-
-    const cancelLostTouchCapture = (event: PointerEvent) => {
-      if (event.pointerType !== "touch" || !touchContacts.has(event.pointerId)) return;
-      touchSequenceBlocked = true;
-      touchSequenceInterruptedRef.current = true;
-      if (touchDrag?.pointerIds.includes(event.pointerId)) clearTouchAim();
-    };
-
-    const cancelTouch = (event: PointerEvent) => finishTouch(event, true);
 
     const startDrag = (event: PointerEvent) => {
-      if (drag || touchDrag || event.pointerType !== "mouse" || !event.isPrimary || event.button !== 0) return;
+      if (drag || event.pointerType !== "mouse" || !event.isPrimary || event.button !== 0) return;
       if (event.target instanceof Element && event.target.closest(INTERACTIVE_TARGET)) return;
 
       event.preventDefault();
@@ -631,7 +437,6 @@ const HeroSlingshot = () => {
     const cancelOnEscape = (event: KeyboardEvent) => {
       if (event.key !== "Escape") return;
       if (drag) cancelDrag();
-      if (touchContacts.size > 0 || touchDrag) cancelTouchSequence();
     };
     const releaseDrag = (event: PointerEvent) => {
       if (!drag || drag.pointerId !== event.pointerId || event.button !== 0) return;
@@ -669,11 +474,6 @@ const HeroSlingshot = () => {
       launchTimeout = window.setTimeout(launch, getLaunchDelayMs());
     };
 
-    const cancelAllAiming = () => {
-      cancelDrag();
-      if (touchContacts.size > 0 || touchDrag) cancelTouchSequence();
-    };
-
     launchTimeout = window.setTimeout(launch, FIRST_LAUNCH_DELAY_MS);
     hero.addEventListener("pointerdown", startDrag);
     hero.addEventListener("pointermove", moveDrag);
@@ -681,30 +481,19 @@ const HeroSlingshot = () => {
     hero.addEventListener("pointercancel", cancelPointer);
     hero.addEventListener("lostpointercapture", cancelPointer);
     window.addEventListener("keydown", cancelOnEscape);
-    document.addEventListener("pointerdown", startTouch);
-    document.addEventListener("pointermove", moveTouch);
-    document.addEventListener("pointerup", finishTouch);
-    document.addEventListener("pointercancel", cancelTouch);
-    document.addEventListener("lostpointercapture", cancelLostTouchCapture);
-    window.addEventListener("blur", cancelAllAiming);
+    window.addEventListener("blur", cancelDrag);
 
     return () => {
       disposed = true;
-      if (touchContacts.size > 0) touchSequenceInterruptedRef.current = true;
       hero.removeEventListener("pointerdown", startDrag);
       hero.removeEventListener("pointermove", moveDrag);
       hero.removeEventListener("pointerup", releaseDrag);
       hero.removeEventListener("pointercancel", cancelPointer);
       hero.removeEventListener("lostpointercapture", cancelPointer);
       window.removeEventListener("keydown", cancelOnEscape);
-      document.removeEventListener("pointerdown", startTouch);
-      document.removeEventListener("pointermove", moveTouch);
-      document.removeEventListener("pointerup", finishTouch);
-      document.removeEventListener("pointercancel", cancelTouch);
-      document.removeEventListener("lostpointercapture", cancelLostTouchCapture);
-      window.removeEventListener("blur", cancelAllAiming);
+      window.removeEventListener("blur", cancelDrag);
       clearDrag();
-      clearTouchAim();
+
       if (launchTimeout !== undefined) window.clearTimeout(launchTimeout);
       if (animationFrame !== undefined) window.cancelAnimationFrame(animationFrame);
       activeFlights = [];

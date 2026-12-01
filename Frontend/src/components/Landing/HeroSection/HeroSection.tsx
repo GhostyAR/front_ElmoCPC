@@ -75,10 +75,6 @@ const HeroSection = ({
             جوایز نقدی و هدیه های دیگر
           </li>
         </ul>
-
-        <div className="hero-touch-launch-zone">
-          دو انگشت بگذارید و به سمت عقب بکشید
-        </div>
       </div>
       <HeroSlingshot />
     </section>
