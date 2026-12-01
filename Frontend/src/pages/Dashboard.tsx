@@ -16,6 +16,7 @@ import SettingsSection from "@/components/Dashboard/SettingsSection";
 import NotificationsList from "@/components/Dashboard/OverviewSection/NotificationsList";
 import { dashboardTabs, type DashboardTabId } from "@/components/Dashboard/dashboardTabs";
 import { clearSession } from "@/services/authSession";
+import { useResponsiveSidebar } from "@/hooks/useResponsiveSidebar";
 
 const bankInfo = {
   cardNumber: "6104331215648305",
@@ -26,7 +27,9 @@ function Dashboard() {
   const navigate = useNavigate();
   const { authUser } = useUserStore();
   const [activeTab, setActiveTab] = useState<DashboardTabId>("overview");
-  const [sidebarOpen, setSidebarOpen] = useState(true);
+  const { isCompact, sidebarOpen, setSidebarOpen } = useResponsiveSidebar(
+    "dashboard-sidebar-toggle",
+  );
 
   const {
     userData,
@@ -145,15 +148,19 @@ function Dashboard() {
 
   return (
     <div className="dashboard-page" dir="rtl">
-      <Sidebar
+        <Sidebar
         activeTab={activeTab}
         setActiveTab={setActiveTab}
         sidebarOpen={sidebarOpen}
         setSidebarOpen={setSidebarOpen}
+          isCompact={isCompact}
         onLogout={handleLogout}
       />
 
-      <div className={`with-sidebar${sidebarOpen ? "" : " is-collapsed"}`}>
+      <div
+        className={`with-sidebar${sidebarOpen ? "" : " is-collapsed"}`}
+        inert={isCompact && sidebarOpen}
+      >
         <Header
           userData={userData}
           teamData={teamData}

@@ -260,6 +260,7 @@ html {
   scroll-behavior: smooth;
   scroll-padding-top: calc(var(--navbar-h) + var(--space-4));
   -webkit-text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
 }
 
 body {
@@ -2215,7 +2216,7 @@ hr,
 
 .modal {
   width: min(34rem, 100%);
-  max-height: calc(100vh - 32px);
+  max-height: calc(100dvh - 32px);
   overflow-y: auto;
   background: var(--popover);
   color: var(--popover-foreground);
@@ -2614,6 +2615,10 @@ hr,
   .grid-4 {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+}
+
+.admin-page #admin-sidebar-toggle {
+  display: none;
 }
 
 @media (max-width: 900px) {
@@ -3526,6 +3531,93 @@ hr,
   .search-grow {
     min-width: 0;
   }
+
+  .auth-page > a:has(.corner-logo) {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+  }
+}
+
+@media (max-width: 420px) {
+  :root {
+    --sidebar-w-collapsed: 3.5rem;
+  }
+
+  .app-main {
+    padding: var(--space-4) var(--space-3) var(--space-12);
+  }
+
+  .sidebar-nav,
+  .sidebar-foot {
+    padding-block: var(--space-2);
+    padding-inline: 6px;
+  }
+
+  .sidebar.is-collapsed .sidebar-head {
+    padding-inline: 6px;
+  }
+
+  .tabs {
+    gap: var(--space-1);
+  }
+
+  .tab {
+    flex: 1 1 auto;
+    justify-content: center;
+    padding-inline: var(--space-2);
+  }
+
+  .wizard-page .step-dot {
+    width: 44px;
+    height: 44px;
+  }
+
+  .admin-page .card-actions,
+  .admin-page .modal-actions,
+  .dashboard-page .card-actions {
+    align-items: stretch;
+  }
+
+  .admin-page .card-actions > .btn,
+  .admin-page .modal-actions > .btn,
+  .dashboard-page .card-actions > .btn {
+    flex: 1 1 100%;
+  }
+}
+
+@media (max-width: 900px) {
+  .chip {
+    min-height: 44px;
+  }
+
+  .admin-page #admin-sidebar-toggle {
+    display: inline-flex;
+  }
+
+  .admin-page .sidebar.is-collapsed .sidebar-title {
+    display: none;
+  }
+
+  .admin-page #admin-topbar-sidebar-toggle {
+    display: none;
+  }
+}
+
+@media (max-width: 360px) {
+  :root {
+    --gutter: 12px;
+  }
+
+  .auth-page {
+    padding-inline: var(--gutter);
+  }
+}
+
+button,
+a,
+[role="button"] {
+  touch-action: manipulation;
 }
 
 /* Admin additions (Task 4 — appended, sections 1–30 untouched) */

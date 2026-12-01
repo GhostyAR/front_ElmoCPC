@@ -3,12 +3,14 @@ import { ChevronLeft, LogOut } from "lucide-react";
 import MenuItem from "./menuItem";
 import { dashboardTabs } from "../dashboardTabs";
 import type { DashboardTabId } from "../dashboardTabs";
+import { isCompactViewport } from "@/hooks/useResponsiveSidebar";
 
 interface SidebarProps {
   activeTab: DashboardTabId;
   setActiveTab: (tab: DashboardTabId) => void;
   sidebarOpen: boolean;
   setSidebarOpen: (open: boolean) => void;
+  isCompact?: boolean;
   onLogout: () => void;
 }
 
@@ -17,6 +19,7 @@ const Sidebar = ({
   setActiveTab,
   sidebarOpen,
   setSidebarOpen,
+  isCompact = isCompactViewport(),
   onLogout,
 }: SidebarProps) => {
   return (
@@ -33,6 +36,7 @@ const Sidebar = ({
           <button
             type="button"
             className="icon-btn sidebar-toggle"
+            id="dashboard-sidebar-toggle"
             onClick={() => setSidebarOpen(!sidebarOpen)}
             aria-label={sidebarOpen ? "کوچک کردن منو" : "باز کردن منو"}
             aria-expanded={sidebarOpen}
@@ -56,7 +60,12 @@ const Sidebar = ({
             sidebarOpen={sidebarOpen}
             onClick={() => {
               setActiveTab(item.id);
-              if (window.innerWidth <= 900) setSidebarOpen(false);
+              if (isCompact) {
+                setSidebarOpen(false);
+                window.requestAnimationFrame(() => {
+                  document.getElementById(`tab-${item.id}`)?.focus();
+                });
+              }
             }}
           />
         ))}
@@ -67,6 +76,7 @@ const Sidebar = ({
           type="button"
           onClick={onLogout}
           className="sidebar-link sidebar-logout"
+          aria-label="خروج"
         >
           <LogOut className="icon" aria-hidden="true" />
           <span className="sidebar-label">خروج</span>

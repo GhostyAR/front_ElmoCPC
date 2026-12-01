@@ -34,6 +34,7 @@ import {
   type User as AdminUser,
 } from "@/services/adminServices";
 import { countPaidTshirts, tshirtSizes } from "./adminTshirtCounts";
+import { useResponsiveSidebar } from "@/hooks/useResponsiveSidebar";
 
 type TeamStatus =
   | "draft"
@@ -64,7 +65,9 @@ function AdminTeamsApproval() {
   const [filterStatus, setFilterStatus] = useState<TeamStatus | "all">(
     "submitted"
   );
-  const [sidebarOpen, setSidebarOpen] = useState(true);
+  const { isCompact, sidebarOpen, setSidebarOpen } = useResponsiveSidebar(
+    "admin-sidebar-toggle",
+  );
   const [selectedTeam, setSelectedTeam] = useState<Team | null>(null);
   const [approving, setApproving] = useState<number | null>(null);
   const [rejecting, setRejecting] = useState<number | null>(null);
@@ -88,6 +91,7 @@ function AdminTeamsApproval() {
       fetchUsers();
     }
   }, [activeTab]);
+
   // تابع جدید برای دریافت receipts
   const fetchPendingReceipts = async () => {
     try {
@@ -348,6 +352,16 @@ function AdminTeamsApproval() {
 
   const stats = getStats();
 
+  const navigateAdminTab = (tab: ActiveTab) => {
+    setActiveTab(tab);
+    if (isCompact) {
+      setSidebarOpen(false);
+      window.requestAnimationFrame(() => {
+        document.getElementById("admin-page-title")?.focus();
+      });
+    }
+  };
+
   const getStatusMessage = (status: TeamStatus) => {
     const messages: Record<TeamStatus, { emoji: string; text: string }> = {
       accepted: { emoji: "✅", text: "این تیم قبلاً تایید شده است" },
@@ -393,12 +407,24 @@ function AdminTeamsApproval() {
       {/* Sidebar */}
       <aside className={`sidebar${!sidebarOpen ? " is-collapsed" : ""}`}>
         <div className="sidebar-head">
-          <div className="wordmark wordmark-sm">
-            <span className="wm-elmo">ELMO</span>
-            <span className="wm-c1">C</span>
-            <span className="wm-p">P</span>
-            <span className="wm-c2">C</span>
-            <span className="wm-year"> 2026</span>
+          <div className="sidebar-head-row">
+            <div className="wordmark wordmark-sm">
+              <span className="wm-elmo">ELMO</span>
+              <span className="wm-c1">C</span>
+              <span className="wm-p">P</span>
+              <span className="wm-c2">C</span>
+              <span className="wm-year"> 2026</span>
+            </div>
+            <button
+              id="admin-sidebar-toggle"
+              type="button"
+              className="icon-btn sidebar-toggle"
+              onClick={() => setSidebarOpen((open) => !open)}
+              aria-label={sidebarOpen ? "بستن منوی کناری" : "باز کردن منوی کناری"}
+              aria-expanded={sidebarOpen}
+            >
+              {sidebarOpen ? <X className="icon" aria-hidden="true" /> : <Menu className="icon" aria-hidden="true" />}
+            </button>
           </div>
           <p className="sidebar-title">پنل مدیریت</p>
           <p className="sidebar-sub">سیستم مدیریت تیم‌ها و کاربران</p>
@@ -407,8 +433,9 @@ function AdminTeamsApproval() {
         <nav className="sidebar-nav" aria-label="بخش‌های پنل مدیریت">
           <button
             type="button"
-            onClick={() => setActiveTab("teams")}
+            onClick={() => navigateAdminTab("teams")}
             className={`sidebar-link${activeTab === "teams" ? " is-active" : ""}`}
+            aria-label="تایید تیم‌ها"
             aria-current={activeTab === "teams" ? "page" : undefined}
           >
             <Users className="icon" />
@@ -416,8 +443,9 @@ function AdminTeamsApproval() {
           </button>
           <button
             type="button"
-            onClick={() => setActiveTab("users")}
+            onClick={() => navigateAdminTab("users")}
             className={`sidebar-link${activeTab === "users" ? " is-active" : ""}`}
+            aria-label="مدیریت کاربران"
             aria-current={activeTab === "users" ? "page" : undefined}
           >
             <User className="icon" />
@@ -489,6 +517,7 @@ function AdminTeamsApproval() {
             type="button"
             onClick={handleLogout}
             className="sidebar-link sidebar-logout"
+            aria-label="خروج از سیستم"
           >
             <LogOut className="icon" />
             <span className="sidebar-label">خروج از سیستم</span>
@@ -496,22 +525,26 @@ function AdminTeamsApproval() {
         </div>
       </aside>
 
-      <div className={`with-sidebar${!sidebarOpen ? " is-collapsed" : ""}`}>
+      <div
+        className={`with-sidebar${!sidebarOpen ? " is-collapsed" : ""}`}
+        inert={isCompact && sidebarOpen}
+      >
         {/* Header */}
         <header className="topbar">
           <div className="topbar-inner has-search">
             <button
               type="button"
               className="icon-btn"
+              id="admin-topbar-sidebar-toggle"
               onClick={() => setSidebarOpen((prev) => !prev)}
-              aria-label="جمع کردن منوی کناری"
+              aria-label={sidebarOpen ? "جمع کردن منوی کناری" : "باز کردن منوی کناری"}
               aria-expanded={sidebarOpen}
             >
               <Menu className="icon" />
             </button>
 
             <div>
-              <h1 className="topbar-title">
+              <h1 id="admin-page-title" className="topbar-title" tabIndex={-1}>
                 {activeTab === "teams"
                   ? "مدیریت و تایید تیم‌ها"
                   : "مدیریت کاربران"}

@@ -718,6 +718,10 @@
     font-size: .85rem;
   }
 
+  .navbar .brand {
+    min-height: 44px;
+  }
+
   .auth-page .auth-card {
     padding: clamp(1rem, 5vw, 1.75rem);
   }
@@ -732,6 +736,60 @@
 
   .auth-page .form-actions-fill > .btn {
     padding-inline: .6rem;
+  }
+}
+
+@media (max-width: 420px) {
+  .landing-page :is(.stats-grid, .prizes-grid) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .hero-inner {
+    min-height: calc(100svh - var(--navbar-h));
+  }
+
+  .landing-page .section-head {
+    margin-bottom: var(--space-6);
+  }
+
+  .landing-page .rule-card {
+    gap: .75rem;
+    padding: var(--space-4);
+  }
+
+  .navbar .navbar-inner {
+    gap: .35rem;
+  }
+
+  .navbar .nav-toggle {
+    min-width: 44px;
+    padding-inline: .4rem;
+  }
+
+  .navbar .wordmark-sm {
+    max-width: 8.5rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .auth-page .form-actions:not(.form-actions-fill) > .btn,
+  .auth-page .form-actions-fill > .btn {
+    flex: 1 1 100%;
+    width: 100%;
+  }
+
+  .admin-page .modal {
+    max-height: calc(100dvh - 2rem);
+    border-radius: var(--radius);
+  }
+
+  .admin-page .modal :is(.modal-head, .modal-body) {
+    padding-inline: var(--space-4);
+  }
+
+  .admin-page .modal-actions {
+    padding-inline: var(--space-4);
   }
 }
 
