@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { Navigate, useNavigate } from "react-router-dom";
 import { clearSession, getAccessToken } from "@/services/authSession";
 import { isMockAdmin } from "@/services/mock/mockData";
@@ -33,6 +33,7 @@ import {
   type Team,
   type User as AdminUser,
 } from "@/services/adminServices";
+import { countPaidTshirts, tshirtSizes } from "./adminTshirtCounts";
 
 type TeamStatus =
   | "draft"
@@ -52,6 +53,9 @@ function AdminTeamsApproval() {
   const navigate = useNavigate();
   const [teams, setTeams] = useState<Team[]>([]);
   const [users, setUsers] = useState<AdminUser[]>([]);
+  const [tshirtSummary, setTshirtSummary] = useState<ReturnType<typeof countPaidTshirts> | null>(null);
+  const [tshirtSummaryLoading, setTshirtSummaryLoading] = useState(false);
+  const usersRequestId = useRef(0);
   const [loading, setLoading] = useState(true);
   const [usersLoading, setUsersLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -179,8 +183,11 @@ function AdminTeamsApproval() {
   };
 
   const fetchUsers = async () => {
+    const requestId = ++usersRequestId.current;
     try {
       setUsersLoading(true);
+      setTshirtSummary(null);
+      setTshirtSummaryLoading(true);
       setError(null);
 
       const accessToken = getAccessToken();
@@ -189,14 +196,24 @@ function AdminTeamsApproval() {
         return;
       }
 
+      const teamsPromise = fetchTeamsService().catch(() => undefined);
       const usersData = await fetchUsersService();
+      if (requestId !== usersRequestId.current) return;
       setUsers(usersData);
+      setUsersLoading(false);
+      const teamsData = await teamsPromise;
+      if (requestId !== usersRequestId.current) return;
+      if (teamsData) setTshirtSummary(countPaidTshirts(usersData, teamsData));
     } catch (err: any) {
+      if (requestId !== usersRequestId.current) return;
       console.error("Error fetching users:", err);
       setError(err.message);
       toast.error("خطا در بارگذاری کاربران");
     } finally {
-      setUsersLoading(false);
+      if (requestId === usersRequestId.current) {
+        setUsersLoading(false);
+        setTshirtSummaryLoading(false);
+      }
     }
   };
 
@@ -848,6 +865,46 @@ function AdminTeamsApproval() {
           {/* Users Tab Content */}
           {activeTab === "users" && (
             <section className="stack" aria-label="مدیریت کاربران">
+              <section className="card stack" aria-labelledby="admin-tshirt-summary">
+                <h2 id="admin-tshirt-summary" className="card-title">
+                  سفارش تی‌شرت
+                </h2>
+                <p className="small text-muted">
+                  اعضای تیم‌هایی که پرداختشان تأیید شده است
+                </p>
+                {tshirtSummary ? (
+                  <dl className="user-fields">
+                    {tshirtSizes.map(size => (
+                      <div className="user-field" key={size}>
+                        <dt className="user-field-key">
+                          <bdi>{size}</bdi>
+                        </dt>
+                        <dd className="user-field-val">
+                          {tshirtSummary.counts[size].toLocaleString("fa-IR")}
+                        </dd>
+                      </div>
+                    ))}
+                    <div className="user-field">
+                      <dt className="user-field-key">تعداد کل برای سفارش</dt>
+                      <dd className="user-field-val">
+                        {tshirtSummary.total.toLocaleString("fa-IR")}
+                      </dd>
+                    </div>
+                    <div className="user-field">
+                      <dt className="user-field-key">سایز ثبت نشده یا نامعتبر</dt>
+                      <dd className="user-field-val">
+                        {tshirtSummary.missing.toLocaleString("fa-IR")}
+                      </dd>
+                    </div>
+                  </dl>
+                ) : tshirtSummaryLoading ? (
+                  <p className="small text-muted">در حال دریافت آمار سفارش تی‌شرت...</p>
+                ) : (
+                  <p className="small text-muted">
+                    آمار سفارش تی‌شرت در دسترس نیست.
+                  </p>
+                )}
+              </section>
               {filteredUsers.length === 0 ? (
                 <div className="empty">
                   <span className="empty-icon" aria-hidden="true">

@@ -87,36 +87,12 @@ export const fetchPendingReceiptsService = async (): Promise<Receipt[]> => {
 ----------------------------------------- */
 export const fetchTeamsService = async (): Promise<Team[]> => {
   if (USE_MOCKS) return mockFetchTeams();
-  try {
-    const response = await getData({
-      endPoint: "/v1/admin/teams",
-    });
-
-    console.log("📦 API Response:", response);
-
-    // اگر response مستقیم آرایه است
-    if (Array.isArray(response)) {
-      return response;
-    }
-
-    // اگر response آبجکت است و فیلد data دارد
-    if (response && response.data && Array.isArray(response.data)) {
-      return response.data;
-    }
-
-    // اگر response آبجکت است و فیلد teams دارد
-    if (response && response.teams && Array.isArray(response.teams)) {
-      return response.teams;
-    }
-
-    // اگر ساختار غیرمنتظره است
-    console.warn("⚠️ Unexpected response structure:", response);
-    return [];
-
-  } catch (error) {
-    console.error("❌ Error in fetchTeamsService:", error);
-    return [];
-  }
+  const response = await getData({ endPoint: "/v1/admin/teams" });
+  if (Array.isArray(response)) return response;
+  if (Array.isArray(response?.data)) return response.data;
+  if (Array.isArray(response?.teams)) return response.teams;
+  if (response?.data === null) return [];
+  throw new Error("خطا در دریافت فهرست تیم‌ها");
 };
 
 
@@ -164,34 +140,10 @@ export type User = {
 // اضافه کردن تابع fetchUsersService
 export const fetchUsersService = async (): Promise<User[]> => {
   if (USE_MOCKS) return mockFetchUsers();
-  try {
-    const response = await getData({
-      endPoint: "/v1/admin/users", // ← اگر اندپوینت واقعی users است
-    });
-
-    console.log("📦 API Response:", response);
-
-    // اگر response.data.users یک آرایه باشد
-    if (response?.data?.users && Array.isArray(response.data.users)) {
-      return response.data.users;
-    }
-
-    // اگر response.data خود آرایه باشد
-    if (response?.data && Array.isArray(response.data)) {
-      return response.data;
-    }
-
-    // اگر خود response آرایه باشد
-    if (Array.isArray(response)) {
-      return response;
-    }
-
-    // ساختارهای دیگر
-    console.warn("⚠️ Unexpected response:", response);
-    return [];
-
-  } catch (error) {
-    console.error("❌ Error in fetchUsersService:", error);
-    return [];
-  }
+  const response = await getData({ endPoint: "/v1/admin/users" });
+  if (Array.isArray(response)) return response;
+  if (Array.isArray(response?.data)) return response.data;
+  if (Array.isArray(response?.data?.users)) return response.data.users;
+  if (response?.data?.users === null && response.data.total === 0) return [];
+  throw new Error("خطا در دریافت فهرست کاربران");
 };
