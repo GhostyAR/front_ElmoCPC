@@ -6,13 +6,19 @@ import { getTimelineMarker } from "../timelineMarkers";
 describe("Landing timetable markers", () => {
   afterEach(() => vi.useRealTimers());
 
-  it("marks the registration deadline complete once 15 Azar has ended in Tehran", () => {
+  it.each([
+    ["2026-12-09T23:59:59+03:30", "active"],
+    ["2026-12-10T00:00:00+03:30", "done"],
+  ])("shows the registration deadline status at %s in Tehran", (now, status) => {
     vi.useFakeTimers();
-    vi.setSystemTime(new Date("2026-12-06T20:30:00Z"));
+    vi.setSystemTime(new Date(now));
     render(<TimelineSection />);
 
     const deadline = screen.getByRole("heading", { name: "پایان مهلت ثبت‌نام" }).closest("li");
-    expect(deadline).toHaveClass("is-done");
+    const registration = screen.getByRole("heading", { name: "شروع ثبت‌نام مسابقه" }).closest("li");
+    expect(deadline).toHaveTextContent("۱۸ آذر ۱۴۰۵");
+    expect(deadline).toHaveClass(`is-${status}`);
+    expect(registration).toHaveClass(`is-${status}`);
   });
 
   it.each([

@@ -1,7 +1,7 @@
 const tehranTimeZone = "Asia/Tehran";
 const contestDay = "2026-12-11";
 const contestHours = 5;
-const registrationDeadline = "2026-12-06";
+const registrationDeadline = "2026-12-09";
 
 export const contestStart = new Date(`${contestDay}T08:00:00+03:30`);
 

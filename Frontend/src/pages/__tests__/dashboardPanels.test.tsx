@@ -29,7 +29,7 @@ it("opens all dashboard panels and shows the signed-in seeded mock account", asy
   );
 
   for (const [label, message] of [
-    ["برنامه مسابقات", "۱۵ آذر ۱۴۰۵"],
+    ["برنامه مسابقات", "پایان مهلت ثبت‌نام"],
     ["اطلاعیه‌ها", "تشکیل تیم"],
   ]) {
     fireEvent.click(await screen.findByRole("tab", { name: label }));
@@ -37,6 +37,10 @@ it("opens all dashboard panels and shows the signed-in seeded mock account", asy
     expect(panel).toHaveTextContent(message);
     expect(screen.getByRole("tab", { name: label })).toHaveAttribute("aria-selected", "true");
   }
+
+  fireEvent.click(screen.getByRole("tab", { name: "برنامه مسابقات" }));
+  const deadline = screen.getByRole("heading", { name: "پایان مهلت ثبت‌نام" }).closest("li");
+  expect(deadline).toHaveTextContent("۱۸ آذر ۱۴۰۵");
 
   fireEvent.click(screen.getByRole("tab", { name: "تنظیمات" }));
   const settingsPanel = screen.getByRole("tabpanel", { name: "تنظیمات" });
