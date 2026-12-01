@@ -1,8 +1,8 @@
-import { MEMBER_CLOTHING_FEE, type TeamPayment } from "@/utils/teamPayment";
+import { TEAM_REGISTRATION_FEE } from "@/utils/teamPayment";
 import { USE_MOCKS } from "@/services/mock/flags";
 import MockPaymentInstructions from "./MockPaymentInstructions";
 
-export type DashboardPayment = TeamPayment & {
+export type DashboardPayment = {
   cardNumber: string;
   bankName: string;
 };
@@ -17,18 +17,7 @@ export default function PaymentBreakdown({ payment }: { payment: DashboardPaymen
       <div className="payment-grid">
         <div className="payment-cell">
           <p className="payment-label">هزینه ثبت‌نام تیم</p>
-          <p className="payment-amount">{formatTomans(payment.registrationFee)}</p>
-        </div>
-        <div className="payment-cell">
-          <p className="payment-label">هزینه لباس</p>
-          <p className="payment-amount">{formatTomans(payment.clothingFee)}</p>
-          <p className="payment-hint">
-            {persianNumbers.format(payment.clothingCount)} نفر × {formatTomans(MEMBER_CLOTHING_FEE)}
-          </p>
-        </div>
-        <div className="payment-cell">
-          <p className="payment-label">مبلغ کل تیم</p>
-          <p className="payment-amount">{formatTomans(payment.total)}</p>
+          <p className="payment-amount">{formatTomans(TEAM_REGISTRATION_FEE)}</p>
         </div>
         {!USE_MOCKS && (
           <div className="payment-cell">

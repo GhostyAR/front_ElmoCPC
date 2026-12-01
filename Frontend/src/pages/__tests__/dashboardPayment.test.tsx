@@ -62,7 +62,7 @@ it.each([
   expect(postImageData).not.toHaveBeenCalled();
 });
 
-it("itemizes the same total across the dashboard and lets a confirmed member upload", async () => {
+it("shows the same flat fee across the dashboard and lets a confirmed member upload", async () => {
   let team = paymentTeam;
   getData.mockImplementation(async ({ endPoint }) => ({
     data: endPoint === "/v1/user/teams" ? team : [],
@@ -73,17 +73,15 @@ it("itemizes the same total across the dashboard and lets a confirmed member upl
   render(<MemoryRouter><Dashboard /></MemoryRouter>);
 
   await screen.findByRole("button", uploadButton);
-  for (const amount of ["۱٬۲۰۰٬۰۰۰ تومان", "۲٬۴۰۰٬۰۰۰ تومان"]) {
-    expect(screen.getAllByText(amount).length).toBeGreaterThan(0);
-  }
-  expect(screen.getByText("۲ نفر × ۶۰۰٬۰۰۰ تومان")).toBeInTheDocument();
+  expect(screen.queryByText("هزینه لباس")).not.toBeInTheDocument();
+  expect(screen.getByText("۱٬۲۰۰٬۰۰۰ تومان")).toBeInTheDocument();
   expect(screen.getByText("6104331215648305")).toBeInTheDocument();
 
   fireEvent.click(screen.getByRole("tab", { name: "تیم من" }));
-  expect(screen.getByText("۲٬۴۰۰٬۰۰۰ تومان")).toBeInTheDocument();
+  expect(screen.getByText("۱٬۲۰۰٬۰۰۰ تومان")).toBeInTheDocument();
   fireEvent.click(screen.getByRole("button", uploadButton));
   const dialog = within(screen.getByRole("dialog"));
-  expect(dialog.getByText("۲٬۴۰۰٬۰۰۰ تومان")).toBeInTheDocument();
+  expect(dialog.getByText("۱٬۲۰۰٬۰۰۰ تومان")).toBeInTheDocument();
 
   const receipt = new File(["receipt"], "receipt.png", { type: "image/png" });
   fireEvent.change(document.getElementById("receipt-input")!, { target: { files: [receipt] } });

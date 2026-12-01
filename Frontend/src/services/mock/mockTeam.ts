@@ -230,7 +230,9 @@ export async function submitTeamService(teamId: string): Promise<void> {
   await delay();
   updateMockState(state => {
     const team = editableTeam(state, teamId);
-    if (team.members.length !== 3) fail(409, "team", "incomplete", "برای ثبت نهایی تیم باید سه عضو داشته باشد");
+    if (team.members.length < 1 || team.members.length > 3) {
+      fail(409, "team", "incomplete", "برای ثبت نهایی، تیم باید ۱ تا ۳ عضو داشته باشد");
+    }
     if (pendingInvites(state, team.id).length) fail(409, "team", "pending_invites", "تیم دعوت در انتظار پاسخ دارد");
     team.status = "submitted";
   });

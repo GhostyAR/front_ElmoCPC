@@ -39,14 +39,14 @@ const SubmitTeamModal = ({
   } | null>(null);
 
   const hasPendingInvites = pendingInvites > 0;
-  const hasMinMembers = memberCount >= 3;
-  const canSubmit = !hasPendingInvites && hasMinMembers;
+  const hasValidMemberCount = memberCount >= 1 && memberCount <= 3;
+  const canSubmit = !hasPendingInvites && hasValidMemberCount;
 
   const checkRequirements = () => {
     const requirements = [
       {
-        condition: hasMinMembers,
-        text: "تعداد اعضا (حداقل ۳ نفر)",
+        condition: hasValidMemberCount,
+        text: "تعداد اعضا (۱ تا ۳ نفر)",
         current: `${memberCount} نفر`,
       },
       {
@@ -273,8 +273,8 @@ const SubmitTeamModal = ({
                       {hasPendingInvites && (
                         <li>• دعوت‌نامه‌های در انتظار را مدیریت کنید</li>
                       )}
-                      {!hasMinMembers && (
-                        <li>• تعداد اعضای تیم را به حداقل ۳ نفر برسانید</li>
+                      {!hasValidMemberCount && (
+                        <li>• تعداد اعضای تیم باید بین ۱ تا ۳ نفر باشد</li>
                       )}
                       {teamStatus !== "draft" && (
                         <li>• تیم باید در حالت پیش‌نویس باشد</li>

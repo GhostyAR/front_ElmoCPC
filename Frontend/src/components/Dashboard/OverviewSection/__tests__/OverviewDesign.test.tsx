@@ -1,4 +1,3 @@
-import { getTeamPayment } from "@/utils/teamPayment";
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import TeamStatusInfo from "../TeamStatusInfo";
@@ -48,7 +47,6 @@ describe("PaymentInfoSection design classes", () => {
     const { container } = render(
       <PaymentInfoSection
         paymentInfo={{
-          ...getTeamPayment([{}, {}]),
           cardNumber: "6104-3387-4761-8581",
           bankName: "بانک ملت مهدی تقی دولابی",
         }}
@@ -58,7 +56,7 @@ describe("PaymentInfoSection design classes", () => {
 
     expect(container.querySelector(".card.payment-card")).toBeInTheDocument();
     expect(container.querySelector(".payment-grid")).toBeInTheDocument();
-    expect(container.querySelectorAll(".payment-cell")).toHaveLength(4);
+    expect(container.querySelectorAll(".payment-cell")).toHaveLength(2);
     expect(container.querySelector(".btn.btn-secondary")).toBeInTheDocument();
     expect(container.innerHTML).not.toMatch(/#FFD500|bg-orange|text-orange/);
   });
@@ -73,7 +71,6 @@ describe("PaymentInfoSection design classes", () => {
         notifications={[]}
         onUploadReceipt={vi.fn()}
         paymentInfo={{
-          ...getTeamPayment([{}, {}]),
           cardNumber: "6104-3387-4761-8581",
           bankName: "بانک ملت مهدی تقی دولابی",
         }}

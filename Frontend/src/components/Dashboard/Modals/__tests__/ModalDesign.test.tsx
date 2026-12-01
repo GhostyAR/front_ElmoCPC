@@ -1,4 +1,3 @@
-import { getTeamPayment } from "@/utils/teamPayment";
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { useState } from "react";
 import { MemoryRouter } from "react-router-dom";
@@ -15,7 +14,7 @@ const { startSubmit, submitTeam } = vi.hoisted(() => ({
 vi.mock("@/hooks/useDashboard.ts", () => ({
   useDashboard: () => ({
     userData: { name: "نورا" },
-    teamData: { id: "1", name: "تیم تست", status: "draft", members: [{ id: 1 }, { id: 2 }, { id: 3 }] },
+    teamData: { id: "1", name: "تیم تست", status: "draft", members: [{ id: 1 }] },
     isCaptain: true,
     invites: [],
     notifications: [],
@@ -25,7 +24,7 @@ vi.mock("@/hooks/useDashboard.ts", () => ({
   }),
 }));
 
-it("submits from the team tab only after the start check and confirmation", async () => {
+it("submits a one-person team from the team tab only after the start check and confirmation", async () => {
   startSubmit.mockReturnValueOnce(false).mockReturnValueOnce(true);
   submitTeam.mockResolvedValue(true);
   render(<MemoryRouter><Dashboard /></MemoryRouter>);
@@ -65,7 +64,6 @@ describe("UploadReceiptModal design classes", () => {
         onClose={vi.fn()}
         onUpload={async () => true}
         paymentInfo={{
-          ...getTeamPayment([{}, {}]),
           cardNumber: "6104-3387-4761-8581",
           bankName: "بانک ملت",
         }}
@@ -90,7 +88,7 @@ describe("UploadReceiptModal design classes", () => {
             isOpen={open}
             onClose={() => setOpen(false)}
             onUpload={onUpload}
-            paymentInfo={{ ...getTeamPayment([{}, {}]), cardNumber: "6104", bankName: "بانک ملت" }}
+            paymentInfo={{ cardNumber: "6104", bankName: "بانک ملت" }}
           />
         </>
       );

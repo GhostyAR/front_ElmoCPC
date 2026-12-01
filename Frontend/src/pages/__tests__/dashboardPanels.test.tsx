@@ -29,7 +29,7 @@ it("opens all dashboard panels and shows the signed-in seeded mock account", asy
   );
 
   for (const [label, message] of [
-    ["برنامه مسابقات", "برنامه مسابقات پس از نهایی شدن اعلام می‌شود."],
+    ["برنامه مسابقات", "۱۵ آذر ۱۴۰۵"],
     ["اطلاعیه‌ها", "تشکیل تیم"],
   ]) {
     fireEvent.click(await screen.findByRole("tab", { name: label }));

@@ -1,4 +1,5 @@
 // src/pages/Landing.tsx
+import { contestStart } from "@/utils/eventSchedule";
 import { useCountdown } from "@/hooks/LandingPage/useCountdown";
 import { useUserAuth } from "@/hooks/LandingPage/useUserAuth";
 import Navbar from "@/components/Landing/Navbar/Navbar";
@@ -11,7 +12,7 @@ import CTASection from "@/components/Landing/Sections/CTASection";
 import Footer from "@/components/Custom/Footer";
 
 function ICPCLanding() {
-  const countdown = useCountdown(new Date("2026-12-12T08:00:00"));
+  const countdown = useCountdown(contestStart);
   const { isLoggedIn, displayName, handleLogout } = useUserAuth();
 
   const handleRegisterClick = () => {

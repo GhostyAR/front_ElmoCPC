@@ -1,4 +1,3 @@
-import { getTeamPayment } from "@/utils/teamPayment";
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import TeamHeader from "../TeamHeader";
@@ -77,7 +76,6 @@ describe("TeamMembers design classes", () => {
 
 describe("TeamStatusCard design classes", () => {
   const paymentInfo = {
-    ...getTeamPayment([{}, {}]),
     cardNumber: "6104-3387-4761-8581",
     bankName: "بانک ملت مهدی تقی دولابی",
   };
@@ -113,7 +111,7 @@ describe("TeamStatusCard design classes", () => {
     );
 
     expect(container.querySelector(".payment-grid")).toBeInTheDocument();
-    expect(container.querySelectorAll(".payment-cell").length).toBeGreaterThanOrEqual(3);
+    expect(container.querySelectorAll(".payment-cell")).toHaveLength(2);
   });
 });
 
@@ -165,7 +163,6 @@ describe("TeamSection design classes", () => {
         onCreateTeam={vi.fn()}
         onInviteMember={vi.fn()}
         paymentInfo={{
-          ...getTeamPayment([{}, {}]),
           cardNumber: "6104-3387-4761-8581",
           bankName: "بانک ملت",
         }}

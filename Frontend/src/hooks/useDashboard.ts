@@ -1,5 +1,6 @@
 // src/pages/Dashboard/hooks/useDashboard.ts
 import { useState, useEffect, useCallback } from "react";
+import { contestStart } from "@/utils/eventSchedule";
 import { USE_MOCKS } from "@/services/mock/flags";
 import { toast } from "sonner";
 import {
@@ -78,10 +79,8 @@ export const useDashboard = (authUser: any) => {
 
   // Calculate days left
   const calculateDaysLeft = useCallback(() => {
-    const today = new Date();
-    const targetDate = new Date("2026-12-11");
-    const diffTime = targetDate.getTime() - today.getTime();
-    const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+    const diffTime = contestStart.getTime() - Date.now();
+    const diffDays = Math.max(0, Math.ceil(diffTime / (1000 * 60 * 60 * 24)));
     setDaysLeft(diffDays);
     return diffDays;
   }, []);
@@ -182,7 +181,8 @@ export const useDashboard = (authUser: any) => {
       return true;
     } catch (error: any) {
       console.error("Error submitting team:", error);
-      const errorMessage = error?.response?.data?.messages?.team?.pending_invitations || "خطا در ثبت نهایی تیم";
+      const teamErrors = error?.response?.data?.messages?.team;
+      const errorMessage = teamErrors?.pending_invitations || teamErrors?.pending_invites || teamErrors?.incomplete || "خطا در ثبت نهایی تیم";
       toast.error(errorMessage);
       return false;
     }

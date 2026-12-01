@@ -1,4 +1,4 @@
-// src/pages/Dashboard/components/ScheduleSection.tsx
+import { eventSchedule } from "@/utils/eventSchedule";
 import { Calendar } from "lucide-react";
 
 const ScheduleSection = () => {
@@ -10,14 +10,17 @@ const ScheduleSection = () => {
         </span>
         <h2 className="card-title">برنامه زمانی مسابقات</h2>
       </div>
-      <div className="empty">
-        <span className="empty-icon" aria-hidden="true">
-          <Calendar className="icon-lg" />
-        </span>
-        <p className="empty-text">
-          برنامه مسابقات پس از نهایی شدن اعلام می‌شود.
-        </p>
-      </div>
+      <ol className="list">
+        {eventSchedule.map(({ title, date, description }) => (
+          <li className="list-row" key={title}>
+            <div className="list-main">
+              <h3 className="list-title">{title}</h3>
+              <p className="list-meta">{date}</p>
+              <p>{description}</p>
+            </div>
+          </li>
+        ))}
+      </ol>
     </section>
   );
 };

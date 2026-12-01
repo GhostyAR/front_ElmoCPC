@@ -3,7 +3,7 @@ import * as admin from "../adminServices";
 import * as teams from "../teamService";
 import { loginService, registerService, verifyOtpLoginService, verifyOtpSignupService } from "../authService";
 import { saveSession } from "../authSession";
-import { readMockState, updateMockState } from "../mock/mockData";
+import { readMockState } from "../mock/mockData";
 
 vi.mock("../mock/flags", () => ({ USE_MOCKS: true }));
 vi.mock("../mock/helpers", async (original) => ({
@@ -70,13 +70,8 @@ it("shares the complete submission and payment lifecycle across role switches an
   expect(await reloaded.getAllTeamStatusesService()).toContainEqual(expect.objectContaining({ teamId: team.id, paymentStatus: "verified" }));
 });
 
-it("requires a complete draft with no open unexpired invitations", async () => {
+it("accepts a one-person draft after its open invitation is canceled", async () => {
   await signIn("draft");
-  await expect(teams.submitTeamService("10")).rejects.toMatchObject(error(409));
-  updateMockState(state => {
-    const draft = state.teams.find(team => team.id === 10)!;
-    draft.members.push(...state.users.filter(user => ["member-a@example.test", "member-b@example.test"].includes(user.email)));
-  });
   await expect(teams.submitTeamService("10")).rejects.toMatchObject(error(409));
   await teams.cancelInviteService("fixture-pending", "10");
   await teams.submitTeamService("10");

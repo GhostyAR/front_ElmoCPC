@@ -1,4 +1,5 @@
 // src/components/Landing/Sections/CTASection.tsx
+import { registrationDeadlineLabel } from "@/utils/eventSchedule";
 import { AlertTriangle } from "lucide-react";
 import CTAButtons from "../HeroSection/CTAButtons";
 
@@ -25,7 +26,7 @@ const CTASection = ({
             فرصت را از دست ندهید!
           </h2>
           <p className="cta-desc">
-            همین حالا در پنجمین دوره مسابقات برنامه‌نویسی دانشجویی دانشگاه علم و
+            همین حالا در ششمین دوره مسابقات برنامه‌نویسی دانشجویی دانشگاه علم و
             صنعت ثبت‌نام کنید و در رقابتی فراموش‌نشدنی شرکت نمایید
           </p>
 
@@ -85,7 +86,7 @@ const CTASection = ({
 
           <p className="cta-deadline">
             <AlertTriangle className="icon icon-sm" aria-hidden="true" />
-            مهلت ثبت‌نام: تا ۱۵ آذر ۱۴۰۴ - ظرفیت محدود است
+            مهلت ثبت‌نام: تا {registrationDeadlineLabel} - ظرفیت محدود است
           </p>
         </div>
       </div>
