@@ -6,7 +6,6 @@ import SignUp from "@/pages/SignUp";
 import LogIn from "@/pages/LogIn";
 import BuildTeam from "@/pages/BuildTeam";
 import Dashboard from "@/pages/Dashboard";
-import BootcampDetails from "@/pages/BootCamp";
 import AcceptTeamInvite from "@/pages/AcceptTeamInvite";
 import AdminTeamsApproval from "@/pages/Admin";
 import InviteMember from "@/pages/inviteMember";
@@ -39,10 +38,6 @@ export const router = createBrowserRouter([
       {
         path: "dashboard",
         element: <Dashboard />,
-      },
-      {
-        path: "camp",
-        element: <BootcampDetails />,
       },
       {
         path: "accept-invite",

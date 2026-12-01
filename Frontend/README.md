@@ -39,7 +39,6 @@ account state shown below when running the mock mode.
 | Path | Expected state | What to exercise |
 | --- | --- | --- |
 | `/` | Anonymous | Public landing page and navigation. |
-| `/camp` | Anonymous | Bootcamp details; the registration-deadline CTAs are intentionally disabled. |
 | `/signup` | Anonymous | Create a synthetic account, request an OTP, and verify it. |
 | `/login` | Anonymous or signed out | Start an OTP login; preserve `?invite=<token>` when entering from an invite link. |
 | `/dashboard` | Signed-in participant | Review team status, pending invites, logout, and reload persistence. |

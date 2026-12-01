@@ -148,8 +148,7 @@ pending-receipt rejection branch; team `11`/receipt `102` is already approved.
 - OTPs, invite links, receipt previews, delays, and all state mutations are
   synthetic. A successful “receipt upload” is a local state transition, not a
   payment or network upload.
-- `/camp` is public, but its registration-deadline CTA buttons are intentionally
-  disabled. Dashboard schedule, announcement, and settings entries open panels
+- Dashboard schedule, announcement, and settings entries open panels
   inside `/dashboard`; the schedule stays pending until dates are confirmed,
   announcements use the current dashboard list, and settings show the signed-in
   account details. These panels do not require mock endpoints.
