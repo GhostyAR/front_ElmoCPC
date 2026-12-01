@@ -25,7 +25,6 @@ import type {
 } from "@/types/authTypes";
 import { toast } from "sonner";
 import { saveSession } from "@/services/authSession";
-import { USE_MOCKS } from "@/services/mock/flags";
 
 // Validation schema برای فرم ثبت نام
 const validationSchema = Yup.object({
@@ -180,8 +179,7 @@ function SignUp() {
   const handleResendOtp = async () => {
     try {
       if (!userData) return;
-      if (USE_MOCKS) await registerService(userData);
-      console.log("Resending OTP to:", userData.email);
+      await registerService(userData);
       toast.success("کد تایید دوباره به ایمیل شما ارسال شد.");
     } catch (error) {
       console.error("Error resending OTP:", error);

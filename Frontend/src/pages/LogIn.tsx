@@ -150,9 +150,7 @@ function Login() {
     try {
       if (!userEmail) return;
 
-      if (USE_MOCKS) await loginService({ email: userEmail });
-
-      console.log("Resending OTP to:", userEmail);
+      await loginService({ email: userEmail });
       toast.success("کد تایید دوباره ارسال شد!");
     } catch (error) {
       console.error("Error resending OTP:", error);
