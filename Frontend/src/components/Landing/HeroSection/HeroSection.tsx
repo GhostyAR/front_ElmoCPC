@@ -41,9 +41,14 @@ const HeroSection = ({
         <h1 className="hero-title">
           ششمین دوره مسابقات برنامه‌نویسی دانشجویی دانشگاه علم و صنعت
         </h1>
-        <p className="hero-highlight">
-          🏆 دومین دوره حضوری - فرصت استثنایی برای رقابت و یادگیری
-        </p>
+        <div className="hero-intro">
+          <p className="hero-highlight">
+            🏆 دومین دوره حضوری - فرصت استثنایی برای رقابت و یادگیری
+          </p>
+          <p className="hero-partner">
+            با همراهی <strong>داتین</strong>
+          </p>
+        </div>
 
         <CountdownTimer countdown={countdown} />
 

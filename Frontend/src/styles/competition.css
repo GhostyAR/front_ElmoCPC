@@ -221,6 +221,24 @@
   text-wrap: balance;
 }
 
+.hero-intro {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-2);
+}
+
+.hero-partner {
+  color: var(--brand-yellow);
+  font-size: clamp(1.125rem, 2.4vw, 1.5rem);
+  font-weight: var(--fw-semibold);
+  line-height: 1.4;
+}
+
+.hero-partner strong {
+  font-size: 1.3em;
+  font-weight: var(--fw-bold);
+}
+
 .countdown-caption,
 .countdown-caption .icon {
   color: var(--brand-yellow);
