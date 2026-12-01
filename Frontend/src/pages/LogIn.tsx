@@ -196,6 +196,7 @@ function Login() {
                                 id="login-email"
                                 name="email"
                                 type="email"
+                                autoCapitalize="none"
                                 placeholder=" "
                                 autoComplete="email"
                                 dir="ltr"

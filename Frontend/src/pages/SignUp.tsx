@@ -307,6 +307,7 @@ function SignUp() {
                                   id="signup-email"
                                   name="email"
                                   type="email"
+                                  autoCapitalize="none"
                                   placeholder=" "
                                   autoComplete="email"
                                   dir="ltr"
