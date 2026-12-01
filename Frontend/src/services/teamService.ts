@@ -221,8 +221,9 @@ export const lookupInviteRecipientService = async (
     throw error;
   });
   const data = response?.data ?? response;
-  if (data?.reason === "already_in_team" || data?.code === "already_in_team") {
-    return alreadyInTeam;
+  const reason = data?.reason ?? data?.code;
+  if (reason === "already_in_team" || reason === "already_invited") {
+    return { eligible: false, reason };
   }
 
   // Older lookup responses only report whether the email is verified.

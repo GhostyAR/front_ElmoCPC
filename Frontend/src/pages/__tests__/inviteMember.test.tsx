@@ -93,17 +93,19 @@ it("requires a fresh eligible lookup before enabling a standalone invite", async
   expect(await screen.findByText("حساب تأییدشده‌ای با این ایمیل پیدا نشد.")).toHaveClass("field-error");
 });
 
-it("shows a red verification message and blocks sending for an existing teammate", async () => {
-  localStorage.clear();
-  const email = "draft@example.test";
-  await loginService({ email });
-  saveSession((await verifyOtpLoginService({ email, code: "111111" })).data);
-  render(<MemoryRouter><InviteMember /></MemoryRouter>);
+it.each(["DRAFT@example.test", "accepted@example.test"])(
+  "shows a red verification message and blocks sending for enrolled account %s", async (recipient) => {
+    localStorage.clear();
+    const email = "draft@example.test";
+    await loginService({ email });
+    saveSession((await verifyOtpLoginService({ email, code: "111111" })).data);
+    render(<MemoryRouter><InviteMember /></MemoryRouter>);
 
-  fireEvent.change(screen.getByLabelText("ایمیل"), { target: { value: "DRAFT@example.test" } });
-  expect(await screen.findByText("این کاربر از قبل عضو تیم است.")).toHaveClass("field-error");
-  expect(screen.getByRole("button", { name: "ارسال دعوت" })).toBeDisabled();
-});
+    fireEvent.change(screen.getByLabelText("ایمیل"), { target: { value: recipient } });
+    expect(await screen.findByText("این کاربر از قبل عضو یک تیم است.")).toHaveClass("field-error");
+    expect(screen.getByRole("button", { name: "ارسال دعوت" })).toBeDisabled();
+  },
+);
 
 it.each(["not_found", "unverified"] as const)("shows backend %s rejection and lets the unchanged email recover on retry", async (errorKey) => {
   localStorage.clear();
@@ -150,7 +152,7 @@ it("shows red feedback and blocks Send for an existing pending invitation", asyn
 });
 
 it.each([
-  ["is already in a team", "این کاربر از قبل عضو تیم است."],
+  ["is already in a team", "این کاربر از قبل عضو یک تیم است."],
   ["already has a pending invitation", "برای این ایمیل دعوت‌نامه‌ای در انتظار پاسخ است."],
 ])("shows the backend rejection when the recipient %s after verification", async (reason, message) => {
   localStorage.clear();

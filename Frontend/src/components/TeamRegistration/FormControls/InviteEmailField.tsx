@@ -9,7 +9,7 @@ const statusText: Record<Exclude<InviteLookupStatus, "idle">, string> = {
   loading: "در حال بررسی حساب...",
   eligible: "این ایمیل برای یک حساب تأییدشده ثبت شده است.",
   missing: "حساب تأییدشده‌ای با این ایمیل پیدا نشد.",
-  already_in_team: "این کاربر از قبل عضو تیم است.",
+  already_in_team: "این کاربر از قبل عضو یک تیم است.",
   already_invited: "برای این ایمیل دعوت‌نامه‌ای در انتظار پاسخ است.",
   error: "بررسی ایمیل انجام نشد. دوباره تلاش کنید.",
 };

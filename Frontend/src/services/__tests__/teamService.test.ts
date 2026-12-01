@@ -10,6 +10,16 @@ describe("invite recipient verification", () => {
     vi.resetAllMocks();
   });
 
+  it.each(["already_in_team", "already_invited"] as const)(
+    "uses backend conflict %s without requesting team or invitation lists",
+    async (reason) => {
+      vi.mocked(postData).mockResolvedValue({ data: { eligible: false, reason } });
+      await expect(lookupInviteRecipientService("7", "member@example.test"))
+        .resolves.toEqual({ eligible: false, reason });
+      expect(getData).not.toHaveBeenCalled();
+    },
+  );
+
   it("recognizes an existing teammate when the backend returns only account eligibility", async () => {
     vi.mocked(postData).mockResolvedValue({ data: { eligible: true } });
     vi.mocked(getData).mockResolvedValue({
